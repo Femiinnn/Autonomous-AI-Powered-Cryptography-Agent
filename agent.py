@@ -82,8 +82,8 @@ def detect_hash_or_encoding(state: CryptoAgentState) -> dict:
     
     # Check if this is an asymmetric / mathematical RSA challenge
     is_math_rsa = bool(
-        re.search(r'\b(N\s*=|modulus|e\s*=|c\s*=|d\s*=|p\s*=|q\s*=|phi\s*=)\b', challenge, re.IGNORECASE)
-        and re.search(r'\d{10,}', challenge)
+        re.search(r'\b(N\s*[:=]|modul(?:us|i)|e\s*[:=]|c\s*[:=]|d\s*[:=]|p\s*[:=]|q\s*[:=]|phi\s*[:=]|totient|dp\s*[:=]|dq\s*[:=]|n[0-9]\s*[:=]|c[0-9]\s*[:=]|ciphertexts?)\b', challenge, re.IGNORECASE)
+        and re.search(r'(0x[0-9a-fA-F]{6,}|\d{6,}|\[[\s0-9a-fA-Fx,]+\])', challenge)
     )
 
     verified_flag = None
@@ -524,8 +524,8 @@ def classify_and_plan(state: CryptoAgentState) -> dict:
     # Check if challenge is primarily mathematical RSA / asymmetric
     challenge_text = state['challenge']
     is_math_rsa = bool(
-        re.search(r'\b(N\s*=|modulus|e\s*=|c\s*=|d\s*=|p\s*=|q\s*=|phi\s*=)\b', challenge_text, re.IGNORECASE)
-        and re.search(r'\d{10,}', challenge_text)
+        re.search(r'\b(N\s*[:=]|modul(?:us|i)|e\s*[:=]|c\s*[:=]|d\s*[:=]|p\s*[:=]|q\s*[:=]|phi\s*[:=]|totient|dp\s*[:=]|dq\s*[:=]|n[0-9]\s*[:=]|c[0-9]\s*[:=]|ciphertexts?)\b', challenge_text, re.IGNORECASE)
+        and re.search(r'(0x[0-9a-fA-F]{6,}|\d{6,}|\[[\s0-9a-fA-Fx,]+\])', challenge_text)
     )
 
     # Inject RSA cryptanalysis pre-analysis
@@ -1014,11 +1014,28 @@ Attack Strategy: {state.get('attack_hypothesis')}
 
 Output the code block:"""
 
-    resp = llm.invoke([
-        SystemMessage(content=system_prompt),
-        HumanMessage(content=user_prompt)
-    ]).content
-    code = extract_clean_code(resp)
+    try:
+        resp = llm.invoke([
+            SystemMessage(content=system_prompt),
+            HumanMessage(content=user_prompt)
+        ]).content
+        code = extract_clean_code(resp)
+    except Exception as e:
+        print(f"  ⚠️ LLM exploit generation unavailable ({e}), engaging autonomous solver fallback…")
+        if "rsa" in state.get('category', '').lower() or "rsa" in state.get('attack_hypothesis', '').lower() or is_math_rsa:
+            code = f"""# Autonomous RSA Exploit Solver Fallback
+from rsa_cryptanalysis import analyze_and_solve_rsa
+challenge_text = \"\"\"{state['challenge']}\"\"\"
+res = analyze_and_solve_rsa(challenge_text)
+if res.get('status') == 'solved':
+    res_inner = res.get('result') or {{}}
+    flag = res.get('flag') or res_inner.get('plaintext')
+    print(flag)
+else:
+    print('Failed:', res.get('message', res.get('error', 'Unsolved')))
+"""
+        else:
+            code = f"# Fallback execution\nprint('Error: {e}')\n"
 
     return {"generated_code": code}
 

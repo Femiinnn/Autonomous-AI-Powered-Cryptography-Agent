@@ -4,3018 +4,904 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" content="{{ csrf_token }}" />
-  <title>CryptoAgent — Autonomous CTF Cryptanalysis</title>
+  <title>CryptoAgent Workstation — Cryptanalysis &amp; Security Investigation Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
-  <style>
-/* ══════════════════════════════════════════════════════════════════════════
-   RESET & TOKENS
-══════════════════════════════════════════════════════════════════════════ */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --ink-0:#07080d;
-  --ink-1:#0d0f18;
-  --ink-2:#111520;
-  --ink-3:#181d2e;
-  --ink-4:#1f2640;
-  --ink-5:#2a3352;
-
-  --violet:#7c3aed;
-  --violet-l:#9d64f8;
-  --violet-ll:#c4a0ff;
-  --cyan:#06b6d4;
-  --cyan-l:#22d3ee;
-  --emerald:#10b981;
-  --emerald-l:#34d399;
-  --rose:#f43f5e;
-  --amber:#f59e0b;
-
-  --text-1:#f1f5f9;
-  --text-2:#94a3b8;
-  --text-3:#475569;
-
-  --radius-sm:8px;
-  --radius-md:14px;
-  --radius-lg:20px;
-  --radius-xl:28px;
-
-  --glow-v:0 0 40px rgba(124,58,237,.35);
-  --glow-c:0 0 40px rgba(6,182,212,.35);
-  --glow-e:0 0 40px rgba(16,185,129,.5);
-
-  --transition:.2s cubic-bezier(.4,0,.2,1);
-}
-html{scroll-behavior:smooth}
-body{
-  font-family:'Inter',sans-serif;
-  background:var(--ink-0);
-  color:var(--text-1);
-  min-height:100vh;
-  overflow-x:hidden;
-  line-height:1.6;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   BACKGROUND
-══════════════════════════════════════════════════════════════════════════ */
-.bg-layer{
-  position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
-}
-.orb{
-  position:absolute;border-radius:50%;filter:blur(120px);opacity:.18;
-  animation:drift 18s ease-in-out infinite alternate;
-}
-.orb-1{width:600px;height:600px;top:-200px;left:-150px;
-  background:radial-gradient(circle,var(--violet) 0%,transparent 70%);
-  animation-duration:20s;}
-.orb-2{width:500px;height:500px;top:30%;right:-200px;
-  background:radial-gradient(circle,var(--cyan) 0%,transparent 70%);
-  animation-duration:25s;animation-delay:-8s;}
-.orb-3{width:400px;height:400px;bottom:-100px;left:30%;
-  background:radial-gradient(circle,#3730a3 0%,transparent 70%);
-  animation-duration:22s;animation-delay:-4s;}
-@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,30px) scale(1.08)}}
-
-.grid-overlay{
-  position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:
-    linear-gradient(rgba(148,163,184,.03) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(148,163,184,.03) 1px,transparent 1px);
-  background-size:48px 48px;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   NAVBAR
-══════════════════════════════════════════════════════════════════════════ */
-nav{
-  position:sticky;top:0;z-index:100;
-  backdrop-filter:blur(20px);
-  background:rgba(7,8,13,.7);
-  border-bottom:1px solid rgba(148,163,184,.08);
-  padding:0 32px;height:60px;
-  display:flex;align-items:center;justify-content:space-between;
-}
-.nav-logo{
-  display:flex;align-items:center;gap:10px;
-  font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;
-  color:var(--text-1);letter-spacing:-.3px;
-}
-.nav-logo-icon{
-  width:32px;height:32px;border-radius:8px;
-  background:linear-gradient(135deg,var(--violet),var(--cyan));
-  display:grid;place-items:center;font-size:16px;
-  box-shadow:0 2px 12px rgba(124,58,237,.4);
-}
-.nav-links{display:flex;align-items:center;gap:8px;}
-.nav-badge{
-  display:flex;align-items:center;gap:6px;
-  padding:5px 12px;border-radius:999px;
-  border:1px solid rgba(148,163,184,.12);
-  background:rgba(255,255,255,.03);
-  font-size:12px;font-weight:500;color:var(--text-2);
-  text-decoration:none;transition:var(--transition);
-}
-.nav-badge:hover{border-color:rgba(148,163,184,.25);color:var(--text-1);}
-.nav-badge svg{width:14px;height:14px;fill:currentColor;}
-.status-dot{
-  width:7px;height:7px;border-radius:50%;background:var(--emerald);
-  box-shadow:0 0 8px var(--emerald);
-  animation:blink 2.4s ease-in-out infinite;
-}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   HERO
-══════════════════════════════════════════════════════════════════════════ */
-.hero{
-  position:relative;z-index:1;
-  text-align:center;
-  padding:72px 24px 56px;
-}
-.hero-pill{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:6px 16px;border-radius:999px;margin-bottom:24px;
-  border:1px solid rgba(124,58,237,.35);
-  background:rgba(124,58,237,.1);
-  font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;
-  color:var(--violet-ll);
-}
-.hero h1{
-  font-size:clamp(32px,6vw,64px);font-weight:900;
-  letter-spacing:-2px;line-height:1.05;
-  background:linear-gradient(135deg,#fff 0%,var(--violet-ll) 50%,var(--cyan-l) 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-  margin-bottom:20px;
-}
-.hero p{
-  font-size:clamp(15px,2vw,18px);color:var(--text-2);
-  max-width:600px;margin:0 auto 32px;font-weight:400;
-  line-height:1.7;
-}
-.hero-tags{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;}
-.htag{
-  padding:5px 14px;border-radius:999px;
-  border:1px solid rgba(148,163,184,.1);background:rgba(255,255,255,.03);
-  font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--text-2);
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   STATS STRIP
-══════════════════════════════════════════════════════════════════════════ */
-.stats-strip{
-  position:relative;z-index:1;
-  display:flex;justify-content:center;gap:0;
-  margin:0 auto 48px;max-width:700px;
-  border:1px solid rgba(148,163,184,.08);
-  border-radius:var(--radius-md);overflow:hidden;
-  background:rgba(255,255,255,.02);backdrop-filter:blur(12px);
-}
-.stat{
-  flex:1;text-align:center;padding:20px 16px;
-  border-right:1px solid rgba(148,163,184,.08);
-}
-.stat:last-child{border-right:none;}
-.stat-num{
-  font-size:26px;font-weight:800;
-  font-family:'JetBrains Mono',monospace;
-  background:linear-gradient(135deg,var(--violet-l),var(--cyan));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-}
-.stat-label{font-size:11px;color:var(--text-3);font-weight:500;margin-top:3px;letter-spacing:.3px;text-transform:uppercase;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   MAIN LAYOUT
-══════════════════════════════════════════════════════════════════════════ */
-.main{
-  position:relative;z-index:1;
-  display:grid;grid-template-columns:1fr 440px;
-  gap:20px;max-width:1180px;margin:0 auto;
-  padding:0 20px 100px;
-}
-@media(max-width:900px){.main{grid-template-columns:1fr;}}
-
-/* ── Panels ── */
-.panel{display:flex;flex-direction:column;gap:16px;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   GLASS CARDS
-══════════════════════════════════════════════════════════════════════════ */
-.card{
-  background:rgba(255,255,255,.028);
-  border:1px solid rgba(148,163,184,.09);
-  border-radius:var(--radius-lg);
-  backdrop-filter:blur(16px);
-  overflow:hidden;
-  transition:border-color var(--transition),box-shadow var(--transition);
-}
-.card:hover{border-color:rgba(148,163,184,.16);}
-.card-head{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:18px 22px;
-  border-bottom:1px solid rgba(148,163,184,.07);
-}
-.card-head-left{display:flex;align-items:center;gap:12px;}
-.step-badge{
-  width:26px;height:26px;border-radius:7px;
-  display:grid;place-items:center;font-size:12px;font-weight:700;
-  font-family:'JetBrains Mono',monospace;
-  background:linear-gradient(135deg,var(--violet),var(--cyan));
-  color:#fff;flex-shrink:0;
-}
-.card-title{font-size:14px;font-weight:600;color:var(--text-1);}
-.card-sub{font-size:12px;color:var(--text-3);}
-.card-body{padding:20px 22px;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   TEXTAREA
-══════════════════════════════════════════════════════════════════════════ */
-.field-wrap{position:relative;}
-.field-label{
-  font-size:12px;font-weight:600;color:var(--text-3);
-  text-transform:uppercase;letter-spacing:.5px;
-  margin-bottom:10px;display:block;
-}
-textarea{
-  width:100%;background:rgba(0,0,0,.3);
-  border:1px solid rgba(148,163,184,.1);border-radius:var(--radius-sm);
-  color:var(--text-1);font-family:'JetBrains Mono',monospace;font-size:13px;
-  padding:14px 16px;resize:vertical;min-height:180px;
-  outline:none;line-height:1.65;
-  transition:border-color var(--transition),box-shadow var(--transition);
-}
-textarea::placeholder{color:var(--text-3);}
-textarea:focus{
-  border-color:rgba(124,58,237,.5);
-  box-shadow:0 0 0 3px rgba(124,58,237,.12),inset 0 1px 2px rgba(0,0,0,.2);
-}
-.char-count{
-  position:absolute;bottom:12px;right:14px;
-  font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace;
-  pointer-events:none;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   FILE UPLOAD
-══════════════════════════════════════════════════════════════════════════ */
-.upload-zone{
-  border:1.5px dashed rgba(148,163,184,.15);border-radius:var(--radius-md);
-  padding:28px 20px;text-align:center;
-  cursor:pointer;position:relative;
-  background:rgba(0,0,0,.2);
-  transition:all var(--transition);
-}
-.upload-zone:hover,.upload-zone.drag{
-  border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.04);
-}
-.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-.upload-icon{
-  width:44px;height:44px;border-radius:var(--radius-sm);margin:0 auto 12px;
-  background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(6,182,212,.2));
-  border:1px solid rgba(148,163,184,.1);
-  display:grid;place-items:center;font-size:20px;
-}
-.upload-label{font-size:14px;color:var(--text-2);margin-bottom:4px;}
-.upload-label b{color:var(--cyan-l);}
-.upload-hint{font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace;}
-
-/* Multi-file format tags */
-.format-tags-row{
-  display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;
-}
-.format-tag{
-  font-size:10px;font-family:'JetBrains Mono',monospace;
-  padding:3px 8px;border-radius:4px;
-  background:rgba(255,255,255,.025);border:1px solid rgba(148,163,184,.08);
-  color:var(--text-3);transition:all var(--transition);
-}
-.format-tag:hover{border-color:rgba(148,163,184,.2);color:var(--text-2);}
-
-/* Multi-file list container */
-.file-list-wrap{
-  margin-top:14px;
-  display:flex;flex-direction:column;gap:8px;
-}
-.file-list-header{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 2px;
-}
-.file-list-count{
-  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
-  color:var(--emerald-l);display:flex;align-items:center;gap:6px;
-  font-family:'JetBrains Mono',monospace;
-}
-.file-clear-all{
-  background:none;border:none;color:var(--rose);
-  font-size:11px;font-weight:600;cursor:pointer;
-  padding:2px 8px;border-radius:4px;
-  transition:all var(--transition);font-family:'Inter',sans-serif;
-}
-.file-clear-all:hover{background:rgba(244,63,94,.12);}
-.btn-clear-ghost{
-  background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.14);
-  color:var(--text-3);font-size:11px;font-weight:600;cursor:pointer;
-  padding:3px 9px;border-radius:6px;transition:all var(--transition);
-  display:inline-flex;align-items:center;gap:5px;font-family:'Inter',sans-serif;
-}
-.btn-clear-ghost:hover{
-  background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.3);color:var(--rose);
-}
-
-.file-items-container{
-  display:flex;flex-direction:column;gap:6px;
-  max-height:220px;overflow-y:auto;padding-right:2px;
-}
-.file-items-container::-webkit-scrollbar{width:3px;}
-.file-items-container::-webkit-scrollbar-thumb{background:rgba(148,163,184,.15);border-radius:2px;}
-
-.file-pill-item{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:8px 12px;border-radius:var(--radius-sm);
-  background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.18);
-  transition:all var(--transition);
-}
-.file-pill-item:hover{
-  background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);
-}
-.file-pill-left{
-  display:flex;align-items:center;gap:10px;overflow:hidden;flex:1;
-}
-.file-pill-icon{font-size:17px;flex-shrink:0;}
-.file-pill-details{
-  display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1;
-}
-.file-pill-name{
-  font-size:12px;font-family:'JetBrains Mono',monospace;
-  color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-weight:500;
-}
-.file-pill-meta{
-  font-size:10.5px;color:var(--text-3);font-family:'JetBrains Mono',monospace;
-}
-.file-remove-btn{
-  background:none;border:none;color:var(--text-3);cursor:pointer;
-  font-size:14px;padding:3px 6px;border-radius:4px;
-  transition:all var(--transition);margin-left:8px;
-}
-.file-remove-btn:hover{color:var(--rose);background:rgba(244,63,94,.15);}
-
-/* 16-Point Defense-in-Depth Upload Security Banner */
-.upload-sec-banner{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  margin-top:12px;padding:9px 13px;border-radius:var(--radius-sm);
-  background:rgba(6,182,212,.05);border:1px solid rgba(6,182,212,.18);
-  font-size:11px;color:var(--text-2);
-}
-.sec-shield-icon{
-  display:inline-flex;align-items:center;justify-content:center;
-  font-size:14px;color:var(--cyan-l);font-weight:700;
-}
-.sec-tag{
-  font-size:10px;font-weight:700;letter-spacing:.4px;
-  background:rgba(6,182,212,.15);color:var(--cyan-l);
-  padding:2px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;
-}
-.sec-details{
-  font-size:10.5px;color:var(--text-3);line-height:1.4;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   CATEGORY GRID
-══════════════════════════════════════════════════════════════════════════ */
-.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
-@media(max-width:600px){.cat-grid{grid-template-columns:repeat(2,1fr);}}
-.cat-card{
-  padding:14px 10px;border-radius:var(--radius-sm);
-  border:1px solid rgba(148,163,184,.08);background:rgba(0,0,0,.25);
-  text-align:center;cursor:pointer;
-  transition:all var(--transition);position:relative;overflow:hidden;
-}
-.cat-card::before{
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(6,182,212,.12));
-  opacity:0;transition:opacity var(--transition);
-}
-.cat-card:hover::before{opacity:1;}
-.cat-card:hover{border-color:rgba(148,163,184,.2);}
-.cat-card.active{
-  border-color:var(--violet);
-  background:rgba(124,58,237,.1);
-}
-.cat-card.active::before{opacity:1;}
-.cat-card input{display:none;}
-.cat-emoji{font-size:22px;display:block;margin-bottom:6px;}
-.cat-name{font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:.3px;}
-.cat-card.active .cat-name{color:var(--violet-ll);}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   ATTACK CHIPS
-══════════════════════════════════════════════════════════════════════════ */
-.attack-wrap{display:flex;flex-wrap:wrap;gap:7px;}
-.att-chip{
-  padding:6px 14px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(148,163,184,.1);background:rgba(0,0,0,.2);
-  font-size:12px;font-weight:500;color:var(--text-2);
-  transition:all var(--transition);white-space:nowrap;user-select:none;
-}
-.att-chip:hover{border-color:rgba(148,163,184,.25);color:var(--text-1);}
-.att-chip.active{
-  border-color:var(--cyan);background:rgba(6,182,212,.1);color:var(--cyan-l);
-}
-.att-section-label{
-  width:100%;font-size:10px;font-weight:700;letter-spacing:.6px;
-  text-transform:uppercase;color:var(--text-3);margin:12px 0 4px 2px;
-  display:flex;align-items:center;gap:8px;
-}
-.att-section-label::after{
-  content:'';flex:1;height:1px;background:rgba(148,163,184,.08);
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SUBMIT BUTTON
-══════════════════════════════════════════════════════════════════════════ */
-.btn-submit{
-  width:100%;padding:17px;border:none;border-radius:var(--radius-md);cursor:pointer;
-  font-family:'Inter',sans-serif;font-size:15px;font-weight:700;letter-spacing:.3px;
-  position:relative;overflow:hidden;
-  background:linear-gradient(135deg,var(--violet) 0%,#4f46e5 50%,var(--cyan) 100%);
-  color:#fff;
-  box-shadow:0 4px 24px rgba(124,58,237,.4),inset 0 1px 0 rgba(255,255,255,.15);
-  transition:transform var(--transition),box-shadow var(--transition),opacity var(--transition);
-}
-.btn-submit::after{
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,transparent 50%);
-  pointer-events:none;
-}
-.btn-submit:hover:not(:disabled){
-  transform:translateY(-2px);
-  box-shadow:0 8px 40px rgba(124,58,237,.55),inset 0 1px 0 rgba(255,255,255,.15);
-}
-.btn-submit:active:not(:disabled){transform:translateY(0);}
-.btn-submit:disabled{opacity:.5;cursor:not-allowed;}
-.btn-submit .btn-inner{display:flex;align-items:center;justify-content:center;gap:10px;}
-.btn-icon{font-size:18px;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SPINNER
-══════════════════════════════════════════════════════════════════════════ */
-.spinner{
-  width:16px;height:16px;border-radius:50%;
-  border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;
-  animation:spin .65s linear infinite;display:none;
-}
-.loading .spinner{display:block;}
-.loading .btn-icon{display:none;}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   RIGHT PANEL (sticky on desktop)
-══════════════════════════════════════════════════════════════════════════ */
-.right-panel{
-  position:sticky;top:76px;height:fit-content;
-  display:flex;flex-direction:column;gap:16px;
-}
-@media(max-width:900px){.right-panel{position:static;}}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   PROGRESS TRACKER
-══════════════════════════════════════════════════════════════════════════ */
-.progress-card{transition:all var(--transition);}
-.steps-row{
-  display:flex;align-items:center;
-  padding:20px 22px;gap:0;
-}
-.step-item{
-  flex:1;display:flex;flex-direction:column;align-items:center;
-  position:relative;
-}
-.step-item:not(:last-child)::after{
-  content:'';
-  position:absolute;top:14px;left:50%;
-  width:100%;height:2px;
-  background:rgba(148,163,184,.1);
-  transition:background .5s ease;
-  z-index:0;
-}
-.step-item.done:not(:last-child)::after{
-  background:linear-gradient(90deg,var(--emerald),var(--emerald-l));
-}
-.step-item.active:not(:last-child)::after{
-  background:linear-gradient(90deg,var(--violet),rgba(148,163,184,.1));
-}
-.step-node{
-  width:28px;height:28px;border-radius:50%;z-index:1;
-  display:grid;place-items:center;
-  border:2px solid rgba(148,163,184,.2);background:var(--ink-2);
-  font-size:11px;font-weight:700;color:var(--text-3);
-  font-family:'JetBrains Mono',monospace;
-  transition:all .3s ease;
-}
-.step-item.active .step-node{
-  border-color:var(--violet);background:rgba(124,58,237,.2);color:var(--violet-ll);
-  box-shadow:0 0 0 4px rgba(124,58,237,.15),0 0 20px rgba(124,58,237,.4);
-  animation:step-pulse 1.2s ease infinite;
-}
-.step-item.done .step-node{
-  border-color:var(--emerald);background:rgba(16,185,129,.15);color:var(--emerald-l);
-  box-shadow:0 0 16px rgba(16,185,129,.3);
-}
-.step-item.done .step-node::before{content:'✓';}
-@keyframes step-pulse{
-  0%,100%{box-shadow:0 0 0 4px rgba(124,58,237,.15),0 0 20px rgba(124,58,237,.4)}
-  50%{box-shadow:0 0 0 6px rgba(124,58,237,.08),0 0 30px rgba(124,58,237,.55)}
-}
-.step-lbl{font-size:10px;color:var(--text-3);margin-top:7px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;}
-.step-item.active .step-lbl{color:var(--violet-ll);}
-.step-item.done .step-lbl{color:var(--emerald);}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   TERMINAL
-══════════════════════════════════════════════════════════════════════════ */
-.term-wrap{
-  background:#050609;border-radius:0 0 var(--radius-lg) var(--radius-lg);
-  overflow:hidden;
-}
-.term-topbar{
-  display:flex;align-items:center;gap:7px;
-  padding:10px 14px;background:#0a0b10;border-bottom:1px solid rgba(148,163,184,.06);
-}
-.term-dot{width:11px;height:11px;border-radius:50%;}
-.term-dot-r{background:#ff5f56;}
-.term-dot-y{background:#ffbd2e;}
-.term-dot-g{background:#27c93f;}
-.term-title{font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace;margin-left:6px;}
-.terminal{
-  height:260px;overflow-y:auto;
-  padding:14px 16px;
-  font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.75;
-}
-.terminal::-webkit-scrollbar{width:3px;}
-.terminal::-webkit-scrollbar-thumb{background:rgba(148,163,184,.15);border-radius:2px;}
-.tl{display:flex;gap:8px;}
-.ts{color:var(--text-3);flex-shrink:0;font-size:11px;padding-top:1px;}
-.tm{flex:1;}
-.tl.t-step .tm{color:var(--violet-ll);font-weight:600;}
-.tl.t-ok   .tm{color:var(--emerald-l);}
-.tl.t-err  .tm{color:var(--rose);}
-.tl.t-flag .tm{color:var(--amber);font-weight:700;}
-.tl.t-info .tm{color:var(--text-2);}
-.caret{display:inline-block;width:7px;height:13px;background:var(--emerald);margin-left:2px;vertical-align:middle;animation:caret-blink .9s step-end infinite;}
-@keyframes caret-blink{0%,100%{opacity:1}50%{opacity:0}}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   IDLE PLACEHOLDER
-══════════════════════════════════════════════════════════════════════════ */
-.idle-placeholder{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  height:260px;gap:14px;
-}
-.idle-icon{
-  width:60px;height:60px;border-radius:var(--radius-md);
-  background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(6,182,212,.12));
-  border:1px solid rgba(148,163,184,.1);
-  display:grid;place-items:center;font-size:28px;
-}
-.idle-title{font-size:14px;font-weight:600;color:var(--text-2);}
-.idle-sub{font-size:12px;color:var(--text-3);text-align:center;max-width:220px;line-height:1.6;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   FLAG RESULT
-══════════════════════════════════════════════════════════════════════════ */
-#result-card{display:none;}
-.flag-reveal{
-  padding:28px 22px;
-  background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(6,182,212,.05));
-  border-bottom:1px solid rgba(16,185,129,.15);
-  position:relative;overflow:hidden;
-}
-.flag-reveal::before{
-  content:'';position:absolute;inset:0;
-  background:radial-gradient(ellipse at top left,rgba(16,185,129,.12),transparent 60%);
-  pointer-events:none;
-}
-.flag-reveal.failed{
-  background:linear-gradient(135deg,rgba(244,63,94,.08),rgba(124,58,237,.05));
-  border-color:rgba(244,63,94,.2);
-}
-.flag-reveal.failed::before{
-  background:radial-gradient(ellipse at top left,rgba(244,63,94,.1),transparent 60%);
-}
-.flag-eyebrow{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text-3);margin-bottom:12px;}
-.flag-emoji-big{font-size:36px;display:block;margin-bottom:12px;animation:flag-pop .4s cubic-bezier(.34,1.56,.64,1) both;}
-@keyframes flag-pop{from{transform:scale(.4) rotate(-10deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
-.flag-text{
-  font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;
-  color:var(--emerald-l);word-break:break-all;line-height:1.4;
-  text-shadow:0 0 20px rgba(52,211,153,.4);
-}
-.flag-text.failed-text{color:var(--rose);font-size:13px;font-weight:400;}
-.copy-row{display:flex;align-items:center;gap:10px;margin-top:16px;}
-.copy-btn{
-  display:flex;align-items:center;gap:6px;
-  padding:7px 16px;border-radius:var(--radius-sm);
-  border:1px solid rgba(16,185,129,.3);background:rgba(16,185,129,.1);
-  color:var(--emerald-l);font-size:12px;font-weight:600;cursor:pointer;
-  transition:all var(--transition);font-family:'Inter',sans-serif;
-}
-.copy-btn:hover{background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.5);}
-
-/* ── All Decoded Results Candidates ── */
-.all-results-wrap{
-  padding:18px 22px;
-  background:rgba(0,0,0,.25);
-  border-top:1px solid rgba(148,163,184,.08);
-}
-.all-results-title{
-  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
-  color:var(--text-3);margin-bottom:12px;display:flex;align-items:center;gap:6px;
-}
-.candidate-list{
-  display:flex;flex-direction:column;gap:9px;max-height:340px;overflow-y:auto;
-}
-.candidate-item{
-  padding:10px 14px;border-radius:var(--radius-sm);
-  background:rgba(17,21,32,.7);border:1px solid rgba(148,163,184,.1);
-  transition:all var(--transition);
-}
-.candidate-item:hover{
-  border-color:rgba(6,182,212,.3);background:rgba(17,21,32,.95);
-}
-.candidate-item.top{
-  border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.05);
-}
-.candidate-head{
-  display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;
-}
-.candidate-cipher{
-  font-size:12px;font-weight:700;color:var(--cyan-l);display:flex;align-items:center;gap:7px;
-}
-.candidate-key{
-  font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--amber);background:rgba(245,158,11,.1);padding:2px 7px;border-radius:4px;
-}
-.candidate-score{
-  font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace;
-}
-.candidate-body{
-  font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-1);
-  word-break:break-all;line-height:1.5;background:rgba(0,0,0,.3);padding:8px 10px;border-radius:5px;
-}
-.candidate-actions{
-  display:flex;justify-content:flex-end;margin-top:6px;
-}
-.candidate-copy-btn{
-  background:none;border:1px solid rgba(148,163,184,.15);border-radius:4px;
-  color:var(--text-3);font-size:10px;padding:3px 9px;cursor:pointer;
-  transition:all var(--transition);
-}
-.candidate-copy-btn:hover{color:var(--emerald-l);border-color:rgba(16,185,129,.4);}
-
-/* ── Attack summary pills ── */
-.summary-row{
-  display:flex;flex-wrap:wrap;gap:7px;
-  padding:14px 22px;border-bottom:1px solid rgba(148,163,184,.07);
-}
-.sum-pill{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:4px 11px;border-radius:999px;font-size:11px;font-weight:600;
-}
-.sum-pill.cat{border:1px solid rgba(157,100,248,.3);background:rgba(157,100,248,.08);color:var(--violet-ll);}
-.sum-pill.atk{border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);color:var(--amber);}
-.sum-pill.eng{border:1px solid rgba(6,182,212,.3);background:rgba(6,182,212,.08);color:var(--cyan-l);}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   HASH / ENCODING ANALYSIS CARD
-══════════════════════════════════════════════════════════════════════════ */
-#hash-card{display:none;}
-.hash-card-inner{padding:20px 22px;}
-.hash-summary-banner{
-  border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;
-  background:linear-gradient(135deg,rgba(6,182,212,.07),rgba(124,58,237,.07));
-  border:1px solid rgba(6,182,212,.2);
-  font-size:13px;color:var(--cyan-l);line-height:1.6;font-weight:500;
-}
-.hash-double-badge{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;
-  background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);
-  color:var(--amber);margin-left:8px;
-}
-.hash-layers-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
-.hash-layer{
-  border-radius:var(--radius-sm);
-  border:1px solid rgba(148,163,184,.1);
-  background:rgba(0,0,0,.2);
-  overflow:hidden;
-}
-.hash-layer-head{
-  display:flex;align-items:center;gap:10px;
-  padding:9px 14px;background:rgba(255,255,255,.025);
-  border-bottom:1px solid rgba(148,163,184,.07);
-}
-.hash-layer-num{
-  font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;
-  background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.35);
-  color:var(--violet-ll);font-family:'JetBrains Mono',monospace;
-}
-.hash-layer-enc{
-  font-size:12px;font-weight:600;color:var(--text-1);flex:1;
-}
-.hash-layer-conf{
-  font-size:10px;color:var(--text-3);font-weight:500;
-}
-.hash-is-hash-badge{
-  font-size:10px;padding:2px 8px;border-radius:999px;font-weight:600;
-  background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.3);color:var(--rose);
-}
-.hash-layer-body{
-  padding:10px 14px;
-}
-.hash-decoded-label{
-  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;
-  color:var(--text-3);margin-bottom:5px;
-}
-.hash-decoded-val{
-  font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--emerald-l);
-  word-break:break-all;line-height:1.6;
-  background:rgba(16,185,129,.04);padding:8px 10px;border-radius:6px;
-  border:1px solid rgba(16,185,129,.12);max-height:120px;overflow-y:auto;
-}
-.hash-decoded-val.is-hash{color:var(--rose);background:rgba(244,63,94,.04);border-color:rgba(244,63,94,.12);}
-.hash-algos-row{
-  display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;
-}
-.hash-algo-chip{
-  font-size:10px;padding:2px 9px;border-radius:999px;font-weight:600;font-family:'JetBrains Mono',monospace;
-  background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:var(--amber);
-}
-.hash-final-wrap{
-  margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,.08);
-}
-.hash-final-label{
-  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
-  color:var(--text-3);margin-bottom:7px;display:flex;align-items:center;gap:6px;
-}
-.hash-final-val{
-  font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--emerald-l);
-  word-break:break-all;line-height:1.6;
-  background:rgba(16,185,129,.06);padding:10px 12px;border-radius:var(--radius-sm);
-  border:1px solid rgba(16,185,129,.18);font-weight:600;
-}
-.hash-copy-btn{
-  margin-top:8px;display:flex;align-items:center;gap:5px;
-  padding:5px 12px;border-radius:var(--radius-sm);
-  border:1px solid rgba(16,185,129,.25);background:rgba(16,185,129,.07);
-  color:var(--emerald-l);font-size:11px;font-weight:600;cursor:pointer;
-  transition:all var(--transition);font-family:'Inter',sans-serif;
-}
-.hash-copy-btn:hover{background:rgba(16,185,129,.15);}
-.hash-substr-wrap{margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,.08);}
-.hash-substr-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-3);margin-bottom:8px;}
-.hash-substr-item{
-  margin-bottom:7px;padding:9px 12px;border-radius:var(--radius-sm);
-  background:rgba(0,0,0,.2);border:1px solid rgba(148,163,184,.08);
-  font-size:11px;font-family:'JetBrains Mono',monospace;line-height:1.65;
-}
-.hash-substr-orig{color:var(--text-3);margin-bottom:3px;word-break:break-all;}
-.hash-substr-dec{color:var(--cyan-l);word-break:break-all;}
-
-/* ── Code viewer ── */
-.code-viewer{background:#050609;}
-.code-topbar{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:10px 16px;background:#0d0f18;border-top:1px solid rgba(148,163,184,.07);
-}
-.code-lang{font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--violet-ll);font-weight:600;}
-.code-copy{
-  background:none;border:1px solid rgba(148,163,184,.12);border-radius:5px;
-  color:var(--text-3);font-size:11px;padding:4px 10px;cursor:pointer;
-  transition:all var(--transition);font-family:'Inter',sans-serif;
-}
-.code-copy:hover{border-color:rgba(148,163,184,.25);color:var(--text-2);}
-.code-viewer pre{
-  margin:0!important;padding:16px!important;
-  max-height:320px;overflow-y:auto;
-  font-size:12px!important;line-height:1.65!important;
-  background:transparent!important;
-}
-.code-viewer pre::-webkit-scrollbar{width:3px;}
-.code-viewer pre::-webkit-scrollbar-thumb{background:rgba(148,163,184,.15);border-radius:2px;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   HOW IT WORKS (bottom strip)
-══════════════════════════════════════════════════════════════════════════ */
-.how-section{
-  position:relative;z-index:1;
-  max-width:1180px;margin:0 auto;padding:0 20px 80px;
-}
-.how-heading{
-  font-size:22px;font-weight:800;text-align:center;
-  letter-spacing:-.5px;margin-bottom:32px;color:var(--text-1);
-}
-.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;}
-.how-card{
-  padding:24px 20px;border-radius:var(--radius-md);
-  border:1px solid rgba(148,163,184,.08);background:rgba(255,255,255,.025);
-  backdrop-filter:blur(10px);
-  transition:border-color var(--transition),transform var(--transition);
-}
-.how-card:hover{border-color:rgba(148,163,184,.18);transform:translateY(-3px);}
-.how-num{
-  font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
-  color:var(--violet);margin-bottom:16px;font-family:'JetBrains Mono',monospace;
-}
-.how-icon{font-size:28px;margin-bottom:12px;display:block;}
-.how-title{font-size:14px;font-weight:700;color:var(--text-1);margin-bottom:8px;}
-.how-desc{font-size:13px;color:var(--text-2);line-height:1.65;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   ATTACK CATALOG & MATRIX
-══════════════════════════════════════════════════════════════════════════ */
-.catalog-section{
-  position:relative;z-index:1;
-  max-width:1180px;margin:0 auto 40px;padding:0 20px;
-}
-.catalog-grid{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;
-}
-.catalog-card{
-  padding:22px 20px;border-radius:var(--radius-md);
-  border:1px solid rgba(148,163,184,.08);background:rgba(255,255,255,.022);
-  backdrop-filter:blur(10px);
-  transition:border-color var(--transition),transform var(--transition);
-}
-.catalog-card:hover{border-color:rgba(148,163,184,.2);transform:translateY(-2px);}
-.catalog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-.catalog-title{font-size:15px;font-weight:700;color:var(--text-1);display:flex;align-items:center;gap:8px;}
-.catalog-badge{
-  font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;font-family:'JetBrains Mono',monospace;
-}
-.badge-rsa{background:rgba(99,102,241,.12);color:var(--violet-ll);border:1px solid rgba(99,102,241,.25);}
-.badge-classical{background:rgba(16,185,129,.12);color:var(--emerald-l);border:1px solid rgba(16,185,129,.25);}
-.badge-block{background:rgba(6,182,212,.12);color:var(--cyan-l);border:1px solid rgba(6,182,212,.25);}
-.badge-hash{background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.25);}
-.badge-ecc{background:rgba(236,72,153,.12);color:#f472b6;border:1px solid rgba(236,72,153,.25);}
-.badge-sym{background:rgba(14,165,233,.12);color:#38bdf8;border:1px solid rgba(14,165,233,.25);}
-.catalog-desc{font-size:12.5px;color:var(--text-2);line-height:1.6;margin-bottom:14px;}
-.catalog-tags{display:flex;flex-wrap:wrap;gap:6px;}
-.catalog-tag{
-  font-size:11px;padding:3px 8px;border-radius:5px;
-  background:rgba(0,0,0,.25);border:1px solid rgba(148,163,184,.09);
-  color:var(--text-2);font-family:'JetBrains Mono',monospace;
-  transition:all var(--transition);
-}
-.catalog-tag:hover{border-color:rgba(148,163,184,.25);color:var(--text-1);background:rgba(255,255,255,.04);}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   DIVIDER
-══════════════════════════════════════════════════════════════════════════ */
-.section-divider{
-  position:relative;z-index:1;
-  max-width:1180px;margin:0 auto 48px;padding:0 20px;
-  display:flex;align-items:center;gap:16px;
-}
-.section-divider::before,.section-divider::after{
-  content:'';flex:1;height:1px;background:rgba(148,163,184,.08);
-}
-.section-divider span{font-size:12px;color:var(--text-3);font-weight:600;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   BUG BOUNTY TARGET AUDIT CARD & STYLES
-══════════════════════════════════════════════════════════════════════════ */
-#bounty-card{display:none;border-color:rgba(239,68,68,.25);}
-.bounty-finding-item{
-  border-radius:var(--radius-sm);
-  border:1px solid rgba(148,163,184,.1);
-  background:rgba(0,0,0,.25);
-  padding:12px 14px;
-  margin-bottom:8px;
-  transition:all var(--transition);
-}
-.bounty-finding-item:hover{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.03);}
-.bounty-sev-badge{
-  font-family:'JetBrains Mono',monospace;
-  font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:4px;text-transform:uppercase;display:inline-block;
-}
-.bounty-sev-CRITICAL{background:rgba(239,68,68,.25);color:#fca5a5;border:1px solid rgba(239,68,68,.5);}
-.bounty-sev-HIGH{background:rgba(249,115,22,.2);color:#fdba74;border:1px solid rgba(249,115,22,.4);}
-.bounty-sev-MEDIUM{background:rgba(234,179,8,.15);color:#fde047;border:1px solid rgba(234,179,8,.35);}
-.bounty-sev-LOW{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.35);}
-.bounty-sev-INFO{background:rgba(148,163,184,.15);color:#cbd5e1;border:1px solid rgba(148,163,184,.3);}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   PLAYGROUND LAB STYLES
-══════════════════════════════════════════════════════════════════════════ */
-.pg-tab{
-  background:rgba(255,255,255,.05);
-  border:1px solid rgba(148,163,184,.15);
-  color:var(--text-2);
-  padding:6px 14px;
-  border-radius:var(--radius-sm);
-  font-size:12px;
-  font-weight:600;
-  cursor:pointer;
-  transition:all var(--transition);
-}
-.pg-tab:hover{
-  background:rgba(255,255,255,.09);
-  color:var(--text-1);
-}
-.pg-tab.active{
-  background:rgba(124,58,237,.2);
-  border-color:rgba(124,58,237,.5);
-  color:var(--violet-ll);
-}
-.pg-input{
-  width:100%;
-  background:var(--ink-2);
-  border:1px solid rgba(148,163,184,.15);
-  border-radius:var(--radius-sm);
-  color:var(--text-1);
-  font-family:'JetBrains Mono',monospace;
-  font-size:12.5px;
-  padding:10px 12px;
-  outline:none;
-  resize:vertical;
-}
-.pg-input:focus{
-  border-color:var(--violet);
-}
-.pg-btn{
-  background:linear-gradient(135deg,var(--violet),var(--cyan));
-  border:none;
-  color:#fff;
-  font-weight:700;
-  font-size:12.5px;
-  padding:8px 16px;
-  border-radius:var(--radius-sm);
-  cursor:pointer;
-  transition:all var(--transition);
-}
-.pg-btn:hover{
-  opacity:.9;
-  transform:translateY(-1px);
-}
-  </style>
+  <link rel="stylesheet" href="/static/css/workstation.css" />
 </head>
 <body>
+<div class="app-shell" id="app-shell">
 
-<!-- ── Background Layers ──────────────────────────────────────────────────── -->
-<div class="bg-layer">
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
-</div>
-<div class="grid-overlay"></div>
-
-<!-- ── Navbar ─────────────────────────────────────────────────────────────── -->
-<nav>
-  <div class="nav-logo">
-    <div class="nav-logo-icon">🔐</div>
-    CryptoAgent
-  </div>
-  <div class="nav-links">
-    <div style="display:flex;align-items:center;gap:6px;margin-right:4px;">
-      <div class="status-dot"></div>
-      <span style="font-size:12px;color:var(--text-2);">Agent Online</span>
-    </div>
-    <div id="llm-model-badge" style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:999px;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.25);color:var(--violet-ll);" title="Automated Model & API Key Fallback active">
-      <span>🧠</span>
-      <span id="active-model-name">openai/gpt-oss-120b</span>
-      <span id="fallback-count-badge" style="color:var(--text-3);">(+fallbacks)</span>
-    </div>
-    <a class="nav-badge" href="https://github.com/Femiinnn/Autonomous-AI-Powered-Cryptography-CTF-Agent" target="_blank">
-      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-      GitHub
-    </a>
-  </div>
-</nav>
-
-<!-- ── Hero ───────────────────────────────────────────────────────────────── -->
-<section class="hero">
-  <div class="hero-pill">⚡ Powered by Llama-3 · LangGraph · GRPO-RL</div>
-  <h1>Autonomous Crypto<br/>CTF Solver</h1>
-  <p>Paste a cryptographic challenge. The AI agent classifies the vulnerability, generates an exploit, and executes it in a secure sandbox — automatically.</p>
-  <div class="hero-tags">
-    <span class="htag">15 RSA Attacks &amp; LLL Lattice</span>
-    <span class="htag">18 Classical &amp; XOR Methods</span>
-    <span class="htag">AES · ECC · PRNG · Hashes</span>
-    <span class="htag">Docker Sandbox</span>
-    <span class="htag">SageMath + gmpy2</span>
-    <span class="htag">Self-Correcting Loop</span>
-  </div>
-</section>
-
-<!-- ── Stats Strip ────────────────────────────────────────────────────────── -->
-<div class="stats-strip">
-  <div class="stat"><div class="stat-num">75+</div><div class="stat-label">Attack Types</div></div>
-  <div class="stat"><div class="stat-num">18</div><div class="stat-label">Math Disciplines</div></div>
-  <div class="stat"><div class="stat-num">10</div><div class="stat-label">Symmetric Attacks</div></div>
-  <div class="stat"><div class="stat-num">10</div><div class="stat-label">ECC Attacks</div></div>
-  <div class="stat"><div class="stat-num">15</div><div class="stat-label">RSA Attacks</div></div>
-  <div class="stat"><div class="stat-num">18</div><div class="stat-label">Classical Methods</div></div>
-</div>
-
-<!-- ── Main Grid ──────────────────────────────────────────────────────────── -->
-<div class="main">
-
-  <!-- Left Panel: Inputs -->
-  <div class="panel" id="left-panel">
-
-    <!-- Challenge Input -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="step-badge">01</div>
-          <div>
-            <div class="card-title">Challenge Input</div>
-            <div class="card-sub">Paste ciphertext, parameters, or attach a file</div>
-          </div>
-        </div>
-        <button type="button" class="btn-clear-ghost" id="btn-clear-input" title="Clear input text and remove attached files">🗑️ Clear Input</button>
-      </div>
-      <div class="card-body">
-        <label class="field-label">Challenge Description</label>
-        <div class="field-wrap">
-          <textarea id="challenge-text"
-            placeholder="RSA Challenge:&#10;N = 182198...&#10;e = 657351...&#10;c = 920471...&#10;&#10;Recover the hidden flag."></textarea>
-          <span class="char-count" id="char-count">0 chars</span>
-        </div>
-
-        <label class="field-label" style="margin-top:18px;">Remote Netcat Socket <span style="color:var(--text-3);font-weight:400;text-transform:none;font-size:11px;">(Optional CTF server: nc host port)</span></label>
-        <div class="field-wrap">
-          <input type="text" id="nc-target" placeholder="e.g. nc chall.ctf.org 1337 or chall.ctf.org:1337" style="width:100%;background:var(--ink-2);border:1px solid rgba(148,163,184,.12);border-radius:var(--radius-sm);color:var(--text-1);font-family:'JetBrains Mono',monospace;font-size:13px;padding:9px 12px;outline:none;" />
-        </div>
-
-        <!-- ── Bug Bounty Target URL Auditor Field ────────────────── -->
-        <div class="bounty-panel" style="margin-top:18px;background:rgba(239,68,68,.04);border:1px solid rgba(239,68,68,.25);border-radius:var(--radius-sm);padding:12px 14px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-            <label class="field-label" style="margin:0;color:#f87171;display:flex;align-items:center;gap:6px;">
-              <span>🎯</span> Vulnerability Audit
-            </label>
-            <span style="font-size:10.5px;color:rgba(239,68,68,.9);font-family:'JetBrains Mono',monospace;background:rgba(239,68,68,.12);padding:2px 7px;border-radius:4px;border:1px solid rgba(239,68,68,.25);">AGENTS.md SCOPE GATED</span>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input type="url" id="bounty-url" placeholder="https://api.target.com/v1/auth" style="flex:1;background:var(--ink-2);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius-sm);color:var(--text-1);font-family:'JetBrains Mono',monospace;font-size:12.5px;padding:8px 11px;outline:none;" />
-            <button type="button" id="btn-audit-bounty" style="background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.45);color:#fca5a5;padding:8px 14px;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s ease;">
-              🔍 Audit URL
-            </button>
-          </div>
-          <div style="margin-top:8px;display:flex;gap:8px;">
-            <input type="text" id="bounty-program" placeholder="Program Name (e.g. Target Corp)" style="flex:1;background:var(--ink-2);border:1px solid rgba(148,163,184,.12);border-radius:var(--radius-sm);color:var(--text-2);font-size:11.5px;padding:5px 8px;outline:none;" />
-            <input type="text" id="bounty-scope" placeholder="In-Scope Line (e.g. *.target.com)" style="flex:1;background:var(--ink-2);border:1px solid rgba(148,163,184,.12);border-radius:var(--radius-sm);color:var(--text-2);font-size:11.5px;padding:5px 8px;outline:none;" />
-          </div>
-          <div style="color:var(--text-3);font-size:10.5px;margin-top:6px;display:flex;align-items:center;gap:5px;">
-            <span>🛡️</span>
-            <span>Passive security check: TLS transport, HSTS/CSP headers, cookie flags, JWT flaws &amp; crypto smells. Non-destructive.</span>
-          </div>
-        </div>
-
-        <label class="field-label" style="margin-top:18px;">Attach Files <span style="color:var(--text-3);font-weight:400;text-transform:none;font-size:11px;">(Supports multiple files &amp; multi-format: code, keys, ciphertexts, images)</span></label>
-        <div class="upload-zone" id="upload-zone">
-          <input type="file" id="file-input" multiple />
-          <div class="upload-icon">📂</div>
-          <div class="upload-label">Drop files here or <b>browse</b></div>
-          <div class="upload-hint">Upload multiple files · Code (.py/.sage), Keys (.pem), Encrypted (.enc/.bin), Data, Images</div>
-        </div>
-
-        <div class="format-tags-row">
-          <span class="format-tag">🐍 .py / .sage</span>
-          <span class="format-tag">🔑 .pem / .key / .pub</span>
-          <span class="format-tag">🔒 .enc / .bin / .hex</span>
-          <span class="format-tag">📄 .txt / .out / .json</span>
-          <span class="format-tag">🖼️ .png / .jpg / .bmp</span>
-          <span class="format-tag">📦 .zip (Safe Decompress)</span>
-        </div>
-
-        <div class="upload-sec-banner">
-          <span class="sec-shield-icon">🛡️</span>
-          <span class="sec-tag">16-POINT DEFENSE ACTIVE</span>
-          <span class="sec-details">Magic Byte &amp; Extension Validation • Anti-Polyglot &amp; Zip-Bomb Protection • EXIF Stripped • Isolated Sandbox Execution</span>
-        </div>
-
-        <div class="file-list-wrap" id="file-list-wrap" style="display:none;">
-          <div class="file-list-header">
-            <span class="file-list-count" id="file-count-label">📁 0 files selected</span>
-            <button type="button" class="file-clear-all" id="file-clear-all">Clear All</button>
-          </div>
-          <div class="file-items-container" id="file-items-container"></div>
+  <!-- ════════════════════ TOP HEADER BAR ════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="icon-btn" id="btn-toggle-sidebar" title="Toggle navigation rail">[ ]</button>
+      <div class="brand-lockup">
+        <div class="brand-mark">CA</div>
+        <div>
+          <div class="brand-title">CryptoAgent Workstation</div>
+          <div class="brand-sub">LangGraph · Cryptanalysis · Security Audit</div>
         </div>
       </div>
     </div>
 
-    <!-- Crypto Options -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="step-badge">02</div>
-          <div>
-            <div class="card-title">Cryptographic Configuration</div>
-            <div class="card-sub">Optionally guide the agent's classification</div>
-          </div>
-        </div>
+    <div class="topbar-search">
+      <input type="text" id="global-search" placeholder="Filter findings, techniques, logs, or history..." autocomplete="off" />
+      <span class="kbd-hint">/</span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="status-pill" id="llm-model-badge" title="Active LLM and fallback chain">
+        <span class="dot-indicator" id="system-status-dot"></span>
+        <span id="active-model-name">Checking LLM...</span>
+        <span id="fallback-count-badge" style="color:var(--text-muted);"></span>
       </div>
-      <div class="card-body">
-        <label class="field-label">Category</label>
-        <div class="cat-grid" id="cat-grid">
-          <label class="cat-card active" data-val="auto"><input type="radio" name="category" value="auto" checked /><span class="cat-emoji">🤖</span><span class="cat-name">Auto</span></label>
-          <label class="cat-card" data-val="RSA"><input type="radio" name="category" value="RSA" /><span class="cat-emoji">🔑</span><span class="cat-name">RSA</span></label>
-          <label class="cat-card" data-val="Classical"><input type="radio" name="category" value="Classical" /><span class="cat-emoji">📜</span><span class="cat-name">Classical</span></label>
-          <label class="cat-card" data-val="XOR"><input type="radio" name="category" value="XOR" /><span class="cat-emoji">⊕</span><span class="cat-name">XOR</span></label>
-          <label class="cat-card" data-val="Symmetric"><input type="radio" name="category" value="Symmetric" /><span class="cat-emoji">🛡️</span><span class="cat-name">Symmetric</span></label>
-          <label class="cat-card" data-val="AES"><input type="radio" name="category" value="AES" /><span class="cat-emoji">🔒</span><span class="cat-name">AES</span></label>
-          <label class="cat-card" data-val="ECC"><input type="radio" name="category" value="ECC" /><span class="cat-emoji">📐</span><span class="cat-name">ECC</span></label>
-          <label class="cat-card" data-val="Lattice"><input type="radio" name="category" value="Lattice" /><span class="cat-emoji">🕸️</span><span class="cat-name">Lattice</span></label>
-          <label class="cat-card" data-val="PRNG"><input type="radio" name="category" value="PRNG" /><span class="cat-emoji">🎲</span><span class="cat-name">PRNG</span></label>
-          <label class="cat-card" data-val="Hash"><input type="radio" name="category" value="Hash" /><span class="cat-emoji">🗜️</span><span class="cat-name">Hash</span></label>
-          <label class="cat-card" data-val="Encoding"><input type="radio" name="category" value="Encoding" /><span class="cat-emoji">🔡</span><span class="cat-name">Encoding</span></label>
-          <label class="cat-card" data-val="Binary"><input type="radio" name="category" value="Binary" /><span class="cat-emoji">🔢</span><span class="cat-name">Binary</span></label>
-          <label class="cat-card" data-val="Custom"><input type="radio" name="category" value="Custom" /><span class="cat-emoji">⚔️</span><span class="cat-name">Custom</span></label>
-          <label class="cat-card" data-val="BugBounty"><input type="radio" name="category" value="BugBounty" /><span class="cat-emoji">🎯</span><span class="cat-name">Bug Bounty</span></label>
-        </div>
+      <div class="status-pill" id="sandbox-status-pill" title="Execution sandbox mode">
+        <span>Sandbox:</span>
+        <span id="sandbox-mode-label">Detecting</span>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-toggle-inspector" title="Toggle Investigation Results Panel">Inspector</button>
+    </div>
+  </header>
 
-        <label class="field-label" style="margin-top:20px;">Attack Strategy</label>
-        <div class="attack-wrap" id="attack-wrap">
-          <div class="att-chip active" data-val="auto">🤖 Auto-Detect Strategy</div>
+  <!-- ════════════════════ LEFT NAVIGATION RAIL ════════════════════ -->
+  <aside class="sidebar">
+    <div>
+      <div class="nav-section-lbl">Workspaces</div>
+      <nav class="nav-list" id="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-item-left"><span class="tech">[1]</span><span class="nav-label">Investigation Overview</span></span>
+          <span class="nav-shortcut">Alt+1</span>
+        </button>
+        <button type="button" class="nav-item" data-view="crypto">
+          <span class="nav-item-left"><span class="tech">[2]</span><span class="nav-label">Cryptography Workspace</span></span>
+          <span class="nav-shortcut">Alt+2</span>
+        </button>
+        <button type="button" class="nav-item" data-view="pentest">
+          <span class="nav-item-left"><span class="tech">[3]</span><span class="nav-label">Penetration Testing</span></span>
+          <span class="nav-shortcut">Alt+3</span>
+        </button>
+        <button type="button" class="nav-item" data-view="monitoring">
+          <span class="nav-item-left"><span class="tech">[4]</span><span class="nav-label">Execution Monitoring</span></span>
+          <span class="nav-shortcut">Alt+4</span>
+        </button>
+        <button type="button" class="nav-item" data-view="reports">
+          <span class="nav-item-left"><span class="tech">[5]</span><span class="nav-label">History &amp; Reports</span></span>
+          <span class="nav-shortcut">Alt+5</span>
+        </button>
+      </nav>
 
-          <div class="att-section-label">RSA Cryptanalysis (15 Attacks &amp; LLL)</div>
-          <div class="att-chip" data-val="Wiener Continued Fractions">📐 Wiener (Small d)</div>
-          <div class="att-chip" data-val="Fermat Factorization">🔢 Fermat (|p-q| small)</div>
-          <div class="att-chip" data-val="Pollard p-1 Factorization">📈 Pollard p-1 (Smooth)</div>
-          <div class="att-chip" data-val="Pollard Rho Factorization">🌀 Pollard Rho</div>
-          <div class="att-chip" data-val="Common Modulus Extended GCD">♾️ Common Modulus</div>
-          <div class="att-chip" data-val="Small Public Exponent Cube Root">³√ Small Exponent (e=3)</div>
-          <div class="att-chip" data-val="Hastad Broadcast Attack">📡 Håstad Broadcast</div>
-          <div class="att-chip" data-val="Franklin-Reiter Related Message">👥 Franklin-Reiter</div>
-          <div class="att-chip" data-val="Coppersmith Stereotyped">🎯 Coppersmith (Roots)</div>
-          <div class="att-chip" data-val="Boneh-Durfee Lattice">🧮 Boneh-Durfee (LLL)</div>
-          <div class="att-chip" data-val="ROCA Detection">🛡️ ROCA (CVE-2017-15361)</div>
-          <div class="att-chip" data-val="Partial Key Exposure">🧩 Partial Key Bits</div>
-          <div class="att-chip" data-val="Bellcore CRT Fault Attack">⚡ CRT Fault Attack</div>
-          <div class="att-chip" data-val="Integer Factorization">🔍 Factoring Recovery</div>
-          <div class="att-chip" data-val="RSA Parity Oracle">⚖️ RSA Parity Oracle</div>
-          <div class="att-chip" data-val="Bleichenbacher Padding Oracle">📦 Bleichenbacher PKCS#1 v1.5</div>
-          <div class="att-chip" data-val="Weak Prime Detection">🔍 Weak Prime Detection (ROCA/Close)</div>
-
-          <div class="att-section-label">Classical Cryptanalysis (18 Methods)</div>
-          <div class="att-chip" data-val="Caesar Cipher Brute Force">🏛️ Caesar Brute Force</div>
-          <div class="att-chip" data-val="Affine Cipher Analysis">🧮 Affine Cipher</div>
-          <div class="att-chip" data-val="Vigenere Cipher Analysis">🔤 Vigenère (IC/Kasiski)</div>
-          <div class="att-chip" data-val="Atbash Cipher">🔄 Atbash Cipher</div>
-          <div class="att-chip" data-val="ROT13 / ROT47">🔀 ROT13 / ROT47</div>
-          <div class="att-chip" data-val="Monoalphabetic Substitution">🔠 Substitution Cipher</div>
-          <div class="att-chip" data-val="Playfair Cipher">🗺️ Playfair Cipher</div>
-          <div class="att-chip" data-val="Hill Cipher Known-Plaintext">📐 Hill Matrix Cipher</div>
-          <div class="att-chip" data-val="Rail Fence Cipher">🛤️ Rail Fence Transposition</div>
-          <div class="att-chip" data-val="Columnar Transposition">📊 Columnar Transposition</div>
-          <div class="att-chip" data-val="Frequency Analysis">📈 Frequency Analysis</div>
-          <div class="att-chip" data-val="Index of Coincidence">📏 Index of Coincidence</div>
-          <div class="att-chip" data-val="Kasiski Examination">🔎 Kasiski Examination</div>
-          <div class="att-chip" data-val="N-gram Quadgram Scoring">📝 N-gram Quadgram</div>
-          <div class="att-chip" data-val="Crib Dragging">🎯 Crib Dragging</div>
-
-          <div class="att-section-label">XOR &amp; Stream Ciphers</div>
-          <div class="att-chip" data-val="Single-Byte XOR Brute Force">⊕ Single-Byte XOR</div>
-          <div class="att-chip" data-val="Repeating-Key XOR Frequency Analysis">🔁 Repeating-Key XOR</div>
-          <div class="att-chip" data-val="Known-Plaintext XOR Key Recovery">🔓 Known-PT XOR</div>
-          <div class="att-chip" data-val="Many-Time Pad XOR">📑 Many-Time Pad</div>
-
-          <div class="att-section-label">Elliptic Curve Cryptography (10 Attacks &amp; Lattice HNP)</div>
-          <div class="att-chip" data-val="Elliptic Curve Discrete Logarithm Problem">📐 ECDLP Scalar Recovery</div>
-          <div class="att-chip" data-val="Baby-Step Giant-Step">🐾 Baby-Step Giant-Step (BSGS)</div>
-          <div class="att-chip" data-val="Pollard's Rho for ECDLP">🌀 Pollard's Rho ECDLP</div>
-          <div class="att-chip" data-val="Pohlig-Hellman">📈 Pohlig-Hellman Weak Subgroup</div>
-          <div class="att-chip" data-val="Invalid Curve Attack">⚡ Invalid Curve Attack</div>
-          <div class="att-chip" data-val="Small Subgroup Attack">🔬 Small Subgroup Attack</div>
-          <div class="att-chip" data-val="Smart's Attack">🧠 Smart's Attack (Anomalous)</div>
-          <div class="att-chip" data-val="Nonce Reuse Attack">🔁 Nonce Reuse (ECDSA)</div>
-          <div class="att-chip" data-val="Biased Nonce Attack">⚖️ Biased Nonce (HNP via LLL)</div>
-          <div class="att-chip" data-val="LLL-based ECDSA Attack">🕸️ LLL-based ECDSA Attack</div>
-          <div class="att-chip" data-val="Curve25519 Montgomery Ladder">🧗 Curve25519 Montgomery Ladder</div>
-          <div class="att-chip" data-val="Ed25519 Twisted Edwards Point Ops">⚡ Ed25519 Twisted Edwards</div>
-
-          <div class="att-section-label">Hash Cryptanalysis &amp; Cracking</div>
-          <div class="att-chip" data-val="Hash Type Identification">🔑 Hash Type Identification</div>
-          <div class="att-chip" data-val="Wordlist Dictionary Attack">📖 Dictionary / Wordlist Attack</div>
-          <div class="att-chip" data-val="Length Extension Attack">🔗 Length Extension (Merkle-Damgård)</div>
-          <div class="att-chip" data-val="Birthday Collision Demo">🎂 Birthday Collision Analysis</div>
-          <div class="att-chip" data-val="Hashcat / John Command Generation">💻 Hashcat / John Command Gen</div>
-
-          <div class="att-section-label">Symmetric Cryptography (10 Attacks &amp; Block/Stream)</div>
-          <div class="att-chip" data-val="ECB Byte-at-a-Time Attack">🧱 ECB Byte-at-a-Time</div>
-          <div class="att-chip" data-val="CBC Bit-Flipping Attack">🔀 CBC Bit-Flipping</div>
-          <div class="att-chip" data-val="Padding Oracle Attack">💊 Padding Oracle (CBC)</div>
-          <div class="att-chip" data-val="CTR Nonce Reuse Attack">🔁 CTR Nonce Reuse</div>
-          <div class="att-chip" data-val="GCM Nonce Reuse Attack">⚡ GCM Nonce Reuse (GHASH)</div>
-          <div class="att-chip" data-val="Known-Plaintext Attack">🔓 Known-Plaintext Attack</div>
-          <div class="att-chip" data-val="Chosen-Plaintext Attack">🎯 Chosen-Plaintext Attack</div>
-          <div class="att-chip" data-val="Differential Cryptanalysis">📊 Differential Cryptanalysis</div>
-          <div class="att-chip" data-val="Linear Cryptanalysis">📈 Linear Cryptanalysis</div>
-          <div class="att-chip" data-val="Meet-in-the-Middle Attack">🤝 Meet-in-the-Middle (2DES/MITM)</div>
-
-          <div class="att-section-label">Encoding &amp; Data Transformations (Recursive Multi-Layer)</div>
-          <div class="att-chip" data-val="Recursive Multi-Layer Decoding">🧅 Recursive Multi-Layer Peel</div>
-          <div class="att-chip" data-val="Base64 / Base32 / Base16">📦 Base64 / Base32 / Base16</div>
-          <div class="att-chip" data-val="Base85 / Base58">💎 Base85 (Ascii85) / Base58</div>
-          <div class="att-chip" data-val="Hexadecimal to Bytes">🔢 Hexadecimal to Bytes</div>
-          <div class="att-chip" data-val="Binary String Decoding">01 Binary (8-bit / 7-bit)</div>
-          <div class="att-chip" data-val="Decimal ASCII Decoding">🔢 Decimal ASCII Codes</div>
-          <div class="att-chip" data-val="Unicode / ASCII Escapes">🔡 ASCII / Unicode (\uXXXX)</div>
-          <div class="att-chip" data-val="URL &amp; HTML Entities">🌐 URL Encoding (%XX / %u)</div>
-          <div class="att-chip" data-val="ROT Transformations">🔄 ROT Transformations (1-25 / ROT47)</div>
-          <div class="att-chip" data-val="Gzip / Zlib Decompression">🗜️ Gzip / Zlib Decompression</div>
-          <div class="att-chip" data-val="Morse Code Decode">📡 Morse Code Decode</div>
-          <div class="att-chip" data-val="Hash Identification">🔑 Hash Identification (MD5/SHA/NTLM)</div>
-
-          <div class="att-section-label">PRNG &amp; LFSR Cryptanalysis (Untwister &amp; Solvers)</div>
-          <div class="att-chip" data-val="MT19937 State Recovery">🎲 MT19937 Untwister (Python random)</div>
-          <div class="att-chip" data-val="LCG Parameter Recovery">📈 LCG Modulus &amp; Multiplier Solver</div>
-          <div class="att-chip" data-val="LFSR Berlekamp-Massey">🔀 LFSR Berlekamp-Massey GF(2)</div>
-
-          <div class="att-section-label">Lattice Cryptography &amp; Knapsack</div>
-          <div class="att-chip" data-val="Subset-Sum Clos-Chor-Lemke">🕸️ Clos-Chor-Lemke Subset Sum (LLL)</div>
-          <div class="att-chip" data-val="Merkle-Hellman Knapsack">🎒 Merkle-Hellman Cryptanalysis</div>
-          <div class="att-chip" data-val="Babai Nearest Plane CVP">🎯 Babai's Nearest Plane (CVP)</div>
-          <div class="att-chip" data-val="NTRU Lattice Reduction">🌀 NTRU Polynomial Lattice</div>
-          <div class="att-chip" data-val="LWE Kannan Embedding">📐 LWE Kannan Embedding</div>
-
-          <div class="att-section-label">Crypto-Steganography &amp; Network Socket</div>
-          <div class="att-chip" data-val="LSB Bit-Plane Steganography">🖼️ LSB Plane Extractor (RGB)</div>
-          <div class="att-chip" data-val="Trailing File Data Carving">✂️ Trailing Data Carving (PNG/JPEG)</div>
-          <div class="att-chip" data-val="Remote Netcat Socket Oracle">🌐 Netcat Socket Interactive Probe</div>
-          <div class="att-chip" data-val="Interactive Netcat Oracle">⚡ Auto Interactive Netcat Oracle</div>
-
-          <div class="att-section-label">Custom Cipher &amp; Symbolic Bitwise Reverser</div>
-          <div class="att-chip" data-val="Z3 Symbolic Reverser">🧩 Z3 Symbolic Bitwise Reverser</div>
-          <div class="att-chip" data-val="Byte Preimage Inversion">🔄 Byte Preimage Inverter</div>
-          <div class="att-chip" data-val="Custom Feistel Reversal">🪜 Feistel Network Reverser</div>
-
-          <div class="att-section-label">Advanced Mathematical Cryptanalysis (18 Disciplines)</div>
-          <div class="att-chip" data-val="BKZ Lattice Reduction">🧮 BKZ Block Lattice Reduction</div>
-          <div class="att-chip" data-val="Cantor-Zassenhaus Factorization">🌱 Cantor-Zassenhaus Roots GF(p)</div>
-          <div class="att-chip" data-val="Groebner Basis Buchberger">📐 Buchberger Gröbner Basis</div>
-          <div class="att-chip" data-val="Hensel Root Lifting">🪜 Hensel p-adic Root Lifting</div>
-          <div class="att-chip" data-val="Generalized CRT">♾️ Generalized Non-Coprime CRT</div>
-          <div class="att-chip" data-val="Tonelli-Shanks Modular Sqrt">√x Tonelli-Shanks Square Root</div>
-          <div class="att-chip" data-val="Gaussian Elimination GF(2) and GF(p)">🔢 Gaussian Elimination (GF(2)/GF(p))</div>
-          <div class="att-chip" data-val="SAT/SMT Constraint Solver">🧩 DPLL SAT / SMT Solver</div>
-          <div class="att-chip" data-val="Finite Field GF(2^m) Arithmetic">🛡️ GF(2^m) Field Arithmetic</div>
-          <div class="att-chip" data-val="Pohlig-Hellman Discrete Log">🐾 Pohlig-Hellman Smooth DLog</div>
-
-          <div class="att-section-label">Crypto Bug Bounty Assistant (AGENTS.md)</div>
-          <div class="att-chip" data-val="Scope Hard Gate Check">🛑 Scope Gatekeeper Check</div>
-          <div class="att-chip" data-val="JWT alg:none Bypass">🔓 JWT alg:none Bypass</div>
-          <div class="att-chip" data-val="JWT Key Confusion (RS256->HS256)">🔀 JWT RS256/HS256 Confusion</div>
-          <div class="att-chip" data-val="Weak JWT Secret Crack">🔑 Weak JWT HMAC Secret Crack</div>
-          <div class="att-chip" data-val="MT19937 Token Seeding">🎲 MT19937 Token Seed Correlation</div>
-          <div class="att-chip" data-val="Sequential Token Counter">🔢 Sequential Reset Token Counter</div>
-          <div class="att-chip" data-val="ECB Cookie Leakage">🍪 ECB Cookie Block Repetition</div>
-          <div class="att-chip" data-val="GCM Nonce Reuse Check">💥 AES-GCM Nonce Reuse</div>
-          <div class="att-chip" data-val="10-Point Bounty Report">📝 10-Point Bounty Report (CVSS/CWE)</div>
-        </div>
+      <div class="nav-section-lbl" style="margin-top:14px;">Quick Actions</div>
+      <div class="nav-list">
+        <button type="button" class="nav-item" id="nav-quick-benchmark">
+          <span class="nav-item-left"><span class="tech">[B]</span><span class="nav-label">Run 16-Suite Benchmark</span></span>
+        </button>
+        <button type="button" class="nav-item" id="nav-quick-cleanup">
+          <span class="nav-item-left"><span class="tech">[X]</span><span class="nav-label">Purge Workspace Temp</span></span>
+        </button>
       </div>
     </div>
 
-    <!-- Submit -->
-    <button class="btn-submit" id="btn-submit">
-      <div class="btn-inner">
-        <div class="spinner" id="spinner"></div>
-        <span class="btn-icon">⚡</span>
-        <span id="btn-text">Launch Agent</span>
-      </div>
-    </button>
-
-  </div><!-- /left-panel -->
-
-  <!-- Right Panel: Live Results -->
-  <div class="right-panel">
-
-    <!-- Progress + Terminal -->
-    <div class="card progress-card" id="progress-card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="step-badge">03</div>
-          <div>
-            <div class="card-title">Agent Pipeline</div>
-            <div class="card-sub" id="pipeline-sub">Waiting for challenge…</div>
-          </div>
-        </div>
-        <button type="button" class="btn-clear-ghost" id="btn-clear-output" title="Clear terminal logs and output results">🗑️ Clear Output</button>
-      </div>
-
-      <!-- Steps -->
-      <div class="steps-row">
-        <div class="step-item" id="s-classify">
-          <div class="step-node">1</div>
-          <div class="step-lbl">Classify</div>
-        </div>
-        <div class="step-item" id="s-generate">
-          <div class="step-node">2</div>
-          <div class="step-lbl">Generate</div>
-        </div>
-        <div class="step-item" id="s-execute">
-          <div class="step-node">3</div>
-          <div class="step-lbl">Execute</div>
-        </div>
-        <div class="step-item" id="s-result">
-          <div class="step-node">4</div>
-          <div class="step-lbl">Result</div>
-        </div>
-      </div>
-
-      <!-- Terminal -->
-      <div class="term-wrap">
-        <div class="term-topbar">
-          <div class="term-dot term-dot-r"></div>
-          <div class="term-dot term-dot-y"></div>
-          <div class="term-dot term-dot-g"></div>
-          <span class="term-title">agent.stdout — live</span>
-        </div>
-        <div class="terminal" id="terminal">
-          <div class="idle-placeholder" id="idle-ph">
-            <div class="idle-icon">🧠</div>
-            <div class="idle-title">Agent Standby</div>
-            <div class="idle-sub">Configure your challenge and hit Launch Agent to begin.</div>
-          </div>
-        </div>
-      </div>
+    <div class="sidebar-footer-card">
+      <div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">Security Controls</div>
+      <div class="sidebar-footer-row"><span>CSRF Token</span><span style="color:var(--status-ok);">HMAC Active</span></div>
+      <div class="sidebar-footer-row"><span>Upload Guard</span><span style="color:var(--status-ok);">16-Point</span></div>
+      <div class="sidebar-footer-row"><span>Scope Gate</span><span style="color:var(--accent-cyan);">AGENTS.md</span></div>
     </div>
+  </aside>
 
-    <!-- Decoded Result Card -->
-    <div class="card" id="result-card">
-      <div class="flag-reveal" id="flag-reveal">
-        <div class="flag-eyebrow" id="flag-eyebrow">Decoded Output</div>
-        <span class="flag-emoji-big" id="flag-emoji">✨</span>
-        <div class="flag-text" id="flag-text"></div>
-        <div class="copy-row" id="copy-row">
-          <button class="copy-btn" id="copy-btn">
-            <span>📋</span> Copy Decoded Result
-          </button>
+  <!-- ════════════════════ MAIN WORKSPACE STAGE ════════════════════ -->
+  <main class="main-stage">
+
+    <!-- ─────────────── 1. OVERVIEW & INVESTIGATION GRAPH ─────────────── -->
+    <section class="workspace-view active" id="view-dashboard">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Investigation Overview &amp; Attack Path Graph</h1>
+          <div class="view-subtitle">Interactive node-link investigation graph, active pipeline state, and high-priority triage controls.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btn-open-crypto-ws">Open Crypto Workspace</button>
+          <button type="button" class="btn btn-sm btn-teal" id="btn-open-pentest-ws">Open Pentest Workspace</button>
         </div>
       </div>
-      <div class="summary-row" id="summary-row" style="display:none"></div>
-      <!-- All Decoded Results (Classical Candidates & Permutations) -->
-      <div class="all-results-wrap" id="all-results-wrap" style="display:none"></div>
-      <div class="code-viewer" id="code-viewer" style="display:none">
-        <div class="code-topbar">
-          <span class="code-lang">python</span>
-          <button class="code-copy" id="code-copy">Copy code</button>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">Active Pipeline</div>
+          <div class="kpi-value" id="kpi-pipeline-state">STANDBY</div>
+          <div class="kpi-sub" id="kpi-pipeline-sub">Awaiting investigation input</div>
         </div>
-        <pre><code class="language-python" id="exploit-code"></code></pre>
+        <div class="kpi-card">
+          <div class="kpi-label">Running Tasks</div>
+          <div class="kpi-value" id="kpi-running">0</div>
+          <div class="kpi-sub">LangGraph &amp; tool workers</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Completed Ops</div>
+          <div class="kpi-value" id="kpi-completed">0</div>
+          <div class="kpi-sub">Session executions</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Findings</div>
+          <div class="kpi-value" id="kpi-findings">0</div>
+          <div class="kpi-sub" id="kpi-findings-sub">Click row or node to inspect</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Last Elapsed Time</div>
+          <div class="kpi-value" id="kpi-elapsed">0.00s</div>
+          <div class="kpi-sub">Measured backend runtime</div>
+        </div>
       </div>
-      <!-- 10-Point CTF Solution Report -->
-      <div class="code-viewer" id="report-viewer" style="display:none;margin-top:16px;">
-        <div class="code-topbar">
-          <span class="code-lang">📋 10-Point CTF Solution Report</span>
-          <div style="display:flex;gap:8px;">
-            <button class="code-copy" id="report-copy">Copy Report</button>
-            <button class="code-copy" id="writeup-export-btn" style="background:rgba(6,182,212,.2);border-color:rgba(6,182,212,.4);color:var(--cyan-l);">Export Writeup (.md)</button>
-            <button class="code-copy" id="poc-export-btn" style="background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.4);color:#6ee7b7;">Export Standalone PoC (.py)</button>
+
+      <!-- Interactive Cytoscape.js Investigation Graph (#4) -->
+      <div class="panel-card teal-accent">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span>Investigation Path Graph</span>
+            <span class="badge st-running" id="graph-status-badge">Interactive Ready</span>
+          </div>
+          <div class="panel-meta" id="graph-node-count">0 nodes · 0 edges</div>
+        </div>
+        <div class="panel-body">
+          <div class="graph-toolbar">
+            <div class="graph-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#64748b"></span>Pending</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#22b8cf"></span>Running</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Completed / Verified</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Warning / Candidate</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Critical / Failed</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-cy-zoom-in">+ Zoom</button>
+              <button type="button" class="btn btn-sm" id="btn-cy-zoom-out">- Zoom</button>
+              <button type="button" class="btn btn-sm" id="btn-cy-fit">Fit</button>
+              <button type="button" class="btn btn-sm" id="btn-cy-expand">Expand Paths</button>
+              <button type="button" class="btn btn-sm" id="btn-cy-collapse">Collapse Paths</button>
+              <button type="button" class="btn btn-sm" id="btn-cy-reset">Reset Layout</button>
+            </div>
+          </div>
+          <div class="graph-wrap">
+            <div id="investigation-cy"></div>
+          </div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>Click any node to inspect details in the right panel. Double-click parent stages to toggle expandable child paths.</span>
+            <span class="tech" id="graph-last-update">Updated: --:--:--</span>
           </div>
         </div>
-        <pre><code class="language-markdown" id="report-text" style="white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-1);"></code></pre>
       </div>
-    </div>
 
-    <!-- ── Hash / Encoding Analysis Card ─────────────────────────── -->
-    <div class="card" id="hash-card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="step-badge" style="background:linear-gradient(135deg,var(--cyan),var(--emerald))">🔎</div>
-          <div>
-            <div class="card-title">Hash &amp; Encoding Analysis</div>
-            <div class="card-sub" id="hash-card-sub">Auto-detected encoding layers</div>
+      <!-- Recent Findings & Live Log Preview -->
+      <div class="panel-grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Clickable Investigation Findings</div>
+            <div class="panel-meta" id="dash-findings-count">0 findings</div>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Severity</th>
+                    <th>Finding / Indicator</th>
+                    <th>Category</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-findings-tbody">
+                  <tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:18px;">Run an analysis in Cryptography or Penetration Testing workspace to populate findings.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="hash-double-badge-top" style="display:none">
-          <span class="hash-double-badge">⚠️ Double Encoded</span>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Live Execution Stream</div>
+            <button type="button" class="btn btn-sm" id="btn-jump-monitoring">Full Monitor</button>
+          </div>
+          <div class="panel-body">
+            <div class="terminal-box" id="dash-terminal-preview" style="height:240px;">
+              <div class="term-line"><span class="term-ts">--:--:--</span><span class="term-msg info">Workstation ready. Select a workspace or submit a challenge.</span></div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="hash-card-inner" id="hash-card-inner"><!-- filled by JS --></div>
-    </div>
+    </section>
 
-    <!-- ── Bug Bounty Target Audit Card ─────────────────────────── -->
-    <div class="card" id="bounty-card" style="display:none;border-color:rgba(239,68,68,.3);margin-top:20px;">
-      <div class="card-head" style="background:rgba(239,68,68,.05);">
-        <div class="card-head-left">
-          <div class="step-badge" style="background:linear-gradient(135deg,#ef4444,#f97316)">🎯</div>
-          <div>
-            <div class="card-title" style="color:#fca5a5;">Vulnerability Audit</div>
-            <div class="card-sub" id="bounty-card-sub">Live target security evaluation</div>
+    <!-- ─────────────── 2. CRYPTOGRAPHY WORKSPACE (#5) ─────────────── -->
+    <section class="workspace-view" id="view-crypto">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Cryptography Analysis Workspace</h1>
+          <div class="view-subtitle">Structured parameter extraction, mathematical cryptanalysis (RSA, ECC, AES, XOR, Hash, Lattice, PRNG, Z3), and LangGraph exploit execution.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btn-rank-params">Extract &amp; Rank Parameters</button>
+          <button type="button" class="btn btn-sm" id="btn-clear-input">Clear Input</button>
+          <button type="button" class="btn btn-sm" id="btn-clear-output">Clear Results</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-submit" title="Ctrl+Enter"><span class="btn-icon"></span><span class="spinner hidden" id="spinner"></span><span id="btn-text">Launch Agent</span></button>
+        </div>
+      </div>
+
+      <!-- Challenge Information + Input Controls -->
+      <div class="panel-grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Challenge Information &amp; Input</div>
+            <span class="panel-meta tech" id="char-count">0 chars</span>
           </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label class="field-lbl" for="challenge-text">Challenge Statement / Ciphertext / Public Parameters</label>
+              <textarea class="textarea" id="challenge-text" rows="6" placeholder="Paste ciphertext, RSA parameters (N, e, c), ECC curve/points, hashes, or cipher source code..."></textarea>
+            </div>
+            <div class="panel-grid-equal">
+              <div>
+                <label class="field-lbl" for="nc-target">Remote Netcat Service (Optional)</label>
+                <input type="text" class="input mono-input" id="nc-target" placeholder="nc host port or host:port" />
+              </div>
+              <div>
+                <label class="field-lbl">Attachment Upload (16-Point Guard)</label>
+                <div class="dropzone" id="upload-zone">
+                  <input type="file" id="file-input" multiple class="hidden" />
+                  <span style="font-size:12px;color:var(--text-secondary);">Drop files or <strong style="color:var(--accent-cyan);">browse</strong> (.py, .sage, .pem, .enc, .png, .zip)</span>
+                </div>
+              </div>
+            </div>
+            <div class="hidden" id="file-list-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span class="panel-meta" id="file-count-label">0 files</span>
+                <button type="button" class="btn btn-sm" id="file-clear-all">Remove All</button>
+              </div>
+              <div class="file-chip-list" id="file-items-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Classification &amp; Attack Vector Selection</div>
+            <input type="text" class="input" id="attack-filter-input" placeholder="Filter strategies..." style="max-width:170px;padding:3px 8px;font-size:11.5px;" />
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label class="field-lbl">Cryptographic Category</label>
+              <div class="chip-grid" id="cat-grid" style="max-height:76px;">
+                <button type="button" class="chip-btn active" data-val="auto">Auto</button>
+                <button type="button" class="chip-btn" data-val="RSA">RSA</button>
+                <button type="button" class="chip-btn" data-val="ECC">ECC</button>
+                <button type="button" class="chip-btn" data-val="Classical">Classical</button>
+                <button type="button" class="chip-btn" data-val="XOR">XOR</button>
+                <button type="button" class="chip-btn" data-val="AES">AES</button>
+                <button type="button" class="chip-btn" data-val="Symmetric">Symmetric</button>
+                <button type="button" class="chip-btn" data-val="Hash">Hash</button>
+                <button type="button" class="chip-btn" data-val="Encoding">Encoding</button>
+                <button type="button" class="chip-btn" data-val="Lattice">Lattice</button>
+                <button type="button" class="chip-btn" data-val="PRNG">PRNG</button>
+                <button type="button" class="chip-btn" data-val="Binary">Binary</button>
+                <button type="button" class="chip-btn" data-val="Custom">Custom</button>
+                <button type="button" class="chip-btn" data-val="BugBounty">Bug Bounty</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-lbl">Attack Strategy Override</label>
+              <div class="chip-grid" id="attack-wrap" style="max-height:138px;">
+                <button type="button" class="chip-btn active" data-val="auto">Auto-Detect Strategy</button>
+                <button type="button" class="chip-btn" data-val="Wiener Continued Fractions">RSA: Wiener (Small d)</button>
+                <button type="button" class="chip-btn" data-val="Fermat Factorization">RSA: Fermat</button>
+                <button type="button" class="chip-btn" data-val="Pollard p-1 Factorization">RSA: Pollard p-1</button>
+                <button type="button" class="chip-btn" data-val="Pollard Rho Factorization">RSA: Pollard Rho</button>
+                <button type="button" class="chip-btn" data-val="Common Modulus Extended GCD">RSA: Common Modulus</button>
+                <button type="button" class="chip-btn" data-val="Small Public Exponent Cube Root">RSA: Small e Root</button>
+                <button type="button" class="chip-btn" data-val="Hastad Broadcast Attack">RSA: Hastad Broadcast</button>
+                <button type="button" class="chip-btn" data-val="Franklin-Reiter Related Message">RSA: Franklin-Reiter</button>
+                <button type="button" class="chip-btn" data-val="Coppersmith Stereotyped">RSA: Coppersmith</button>
+                <button type="button" class="chip-btn" data-val="Boneh-Durfee Lattice">RSA: Boneh-Durfee LLL</button>
+                <button type="button" class="chip-btn" data-val="ROCA Detection">RSA: ROCA</button>
+                <button type="button" class="chip-btn" data-val="Partial Key Exposure">RSA: Partial Key Bits</button>
+                <button type="button" class="chip-btn" data-val="Bellcore CRT Fault Attack">RSA: CRT Fault</button>
+                <button type="button" class="chip-btn" data-val="RSA Parity Oracle">RSA: Parity Oracle</button>
+                <button type="button" class="chip-btn" data-val="Bleichenbacher Padding Oracle">RSA: Bleichenbacher</button>
+                <button type="button" class="chip-btn" data-val="Elliptic Curve Discrete Logarithm Problem">ECC: ECDLP</button>
+                <button type="button" class="chip-btn" data-val="Baby-Step Giant-Step">ECC: BSGS</button>
+                <button type="button" class="chip-btn" data-val="Pohlig-Hellman">ECC: Pohlig-Hellman</button>
+                <button type="button" class="chip-btn" data-val="Invalid Curve Attack">ECC: Invalid Curve</button>
+                <button type="button" class="chip-btn" data-val="Smart's Attack">ECC: Smart's Attack</button>
+                <button type="button" class="chip-btn" data-val="Nonce Reuse Attack">ECC: ECDSA Nonce Reuse</button>
+                <button type="button" class="chip-btn" data-val="Biased Nonce Attack">ECC: Biased Nonce HNP</button>
+                <button type="button" class="chip-btn" data-val="Single-Byte XOR Brute Force">XOR: Single-Byte</button>
+                <button type="button" class="chip-btn" data-val="Repeating-Key XOR Frequency Analysis">XOR: Repeating Key</button>
+                <button type="button" class="chip-btn" data-val="Known-Plaintext XOR Key Recovery">XOR: Known-PT</button>
+                <button type="button" class="chip-btn" data-val="ECB Byte-at-a-Time Attack">AES: ECB Oracle</button>
+                <button type="button" class="chip-btn" data-val="CBC Bit-Flipping Attack">AES: CBC Bit-Flip</button>
+                <button type="button" class="chip-btn" data-val="Padding Oracle Attack">AES: Padding Oracle</button>
+                <button type="button" class="chip-btn" data-val="CTR Nonce Reuse Attack">AES: CTR Nonce Reuse</button>
+                <button type="button" class="chip-btn" data-val="GCM Nonce Reuse Attack">AES: GCM Nonce Reuse</button>
+                <button type="button" class="chip-btn" data-val="Caesar Cipher Brute Force">Classical: Caesar</button>
+                <button type="button" class="chip-btn" data-val="Affine Cipher Analysis">Classical: Affine</button>
+                <button type="button" class="chip-btn" data-val="Vigenere Cipher Analysis">Classical: Vigenere</button>
+                <button type="button" class="chip-btn" data-val="Monoalphabetic Substitution">Classical: Substitution</button>
+                <button type="button" class="chip-btn" data-val="Hill Cipher Known-Plaintext">Classical: Hill Matrix</button>
+                <button type="button" class="chip-btn" data-val="Recursive Multi-Layer Decoding">Hash/Enc: Multi-Layer</button>
+                <button type="button" class="chip-btn" data-val="Hash Type Identification">Hash: Identify</button>
+                <button type="button" class="chip-btn" data-val="Length Extension Attack">Hash: Length Extension</button>
+                <button type="button" class="chip-btn" data-val="MT19937 State Recovery">PRNG: MT19937 Untwist</button>
+                <button type="button" class="chip-btn" data-val="LCG Parameter Recovery">PRNG: LCG Solver</button>
+                <button type="button" class="chip-btn" data-val="LFSR Berlekamp-Massey">PRNG: LFSR BM</button>
+                <button type="button" class="chip-btn" data-val="Subset-Sum Clos-Chor-Lemke">Lattice: Subset-Sum LLL</button>
+                <button type="button" class="chip-btn" data-val="Z3 Symbolic Reverser">Custom: Z3 Symbolic</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Structured 6-Section Cryptanalysis Display (#5) -->
+      <div class="panel-grid-equal">
+        <!-- Section: Parameter Extraction -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Parameter Extraction</div>
+            <span class="panel-meta tech" id="param-count-meta">0 extracted</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
+              <table class="data-table">
+                <thead><tr><th>Symbol / Field</th><th>Observed Value / Dimension</th></tr></thead>
+                <tbody id="crypto-params-tbody">
+                  <tr><td colspan="2" style="color:var(--text-muted);text-align:center;">Click "Extract &amp; Rank Parameters" or launch analysis to populate modulus, exponents, curves, IVs, and entropy metrics.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="crypto-hypotheses-box" style="margin-top:8px;font-size:11.5px;color:var(--text-secondary);"></div>
+          </div>
+        </div>
+
+        <!-- Section: Attack Execution Telemetry -->
+        <div class="panel-card teal-accent">
+          <div class="panel-head">
+            <div class="panel-title">Attack Execution</div>
+            <span class="badge st-pending" id="crypto-exec-status-badge">Standby</span>
+          </div>
+          <div class="panel-body">
+            <div class="spec-grid">
+              <div class="spec-cell"><div class="spec-k">Algorithm</div><div class="spec-v" id="exec-meta-algo">—</div></div>
+              <div class="spec-cell"><div class="spec-k">Modulus</div><div class="spec-v" id="exec-meta-mod">—</div></div>
+              <div class="spec-cell"><div class="spec-k">Public Exponent</div><div class="spec-v" id="exec-meta-exp">—</div></div>
+              <div class="spec-cell"><div class="spec-k">Attack</div><div class="spec-v" id="exec-meta-attack">—</div></div>
+              <div class="spec-cell"><div class="spec-k">Status</div><div class="spec-v" id="exec-meta-status">Standby</div></div>
+              <div class="spec-cell"><div class="spec-k">Execution Time</div><div class="spec-v" id="exec-meta-time">—</div></div>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="pipeline-stage-pills">
+              <span class="badge st-pending" id="s-classify">1. Classify</span>
+              <span class="badge st-pending" id="s-generate">2. Generate</span>
+              <span class="badge st-pending" id="s-execute">3. Execute</span>
+              <span class="badge st-pending" id="s-result">4. Verify</span>
+              <span class="panel-meta" id="pipeline-sub" style="margin-left:auto;">Waiting for challenge</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Cryptographic Analysis (Dedicated Instant Engines) -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div class="panel-title">Cryptographic Analysis Engines</div>
+          <span class="panel-meta">Direct mathematical execution (no LLM latency)</span>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="subtabs" id="crypto-engine-tabs">
+            <button type="button" class="subtab-btn active" data-ctab="rsa">RSA Analysis</button>
+            <button type="button" class="subtab-btn" data-ctab="ecc">ECC Analysis</button>
+            <button type="button" class="subtab-btn" data-ctab="xor">XOR / Classical</button>
+            <button type="button" class="subtab-btn" data-ctab="aes">AES / Symmetric</button>
+            <button type="button" class="subtab-btn" data-ctab="hash">Hash &amp; Encoding</button>
+            <button type="button" class="subtab-btn" data-ctab="lattice">Lattice / PRNG / Z3</button>
+            <button type="button" class="subtab-btn" data-ctab="batch">Batch Triage</button>
+          </div>
+
+          <div id="ctab-rsa" class="ctab-pane">
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;">
+              <span class="panel-meta">Wiener, Fermat, Pollard p-1/Rho, Common Modulus, Hastad, Coppersmith, Boneh-Durfee, ROCA via <span class="tech">/api/rsa</span></span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-direct-rsa">Run RSA Analysis</button>
+            </div>
+            <pre class="pre-box hidden" id="out-direct-rsa"></pre>
+          </div>
+
+          <div id="ctab-ecc" class="ctab-pane hidden">
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;">
+              <span class="panel-meta">ECDLP, BSGS, Pohlig-Hellman, Smart's Attack, ECDSA Nonce Reuse &amp; Biased Nonce HNP via <span class="tech">/api/ecc</span></span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-direct-ecc">Run ECC Analysis</button>
+            </div>
+            <pre class="pre-box hidden" id="out-direct-ecc"></pre>
+          </div>
+
+          <div id="ctab-xor" class="ctab-pane hidden">
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;">
+              <span class="panel-meta">Single/Repeating XOR, Caesar, Affine, Vigenere, Substitution, Hill, Rail Fence, IoC &amp; Chi-squared via <span class="tech">/api/classical</span></span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-direct-xor">Run XOR / Classical Analysis</button>
+            </div>
+            <pre class="pre-box hidden" id="out-direct-xor"></pre>
+          </div>
+
+          <div id="ctab-aes" class="ctab-pane hidden">
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;">
+              <span class="panel-meta">ECB block leakage, CBC bit-flipping, CTR/GCM nonce reuse, MITM via <span class="tech">/api/symmetric</span></span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-direct-aes">Run AES / Symmetric Analysis</button>
+            </div>
+            <pre class="pre-box hidden" id="out-direct-aes"></pre>
+          </div>
+
+          <div id="ctab-hash" class="ctab-pane hidden">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <input type="text" class="input mono-input" id="direct-hash-input" placeholder="Enter hash hex string (MD5, SHA-1, SHA-256, NTLM...)" style="flex:1;min-width:220px;" />
+              <button type="button" class="btn btn-sm btn-primary" id="btn-direct-hash">Identify &amp; Crack Hash</button>
+            </div>
+            <div id="hash-card" class="hidden">
+              <div id="hash-card-sub" class="panel-meta" style="margin-bottom:6px;"></div>
+              <div id="hash-card-inner"></div>
+            </div>
+            <pre class="pre-box hidden" id="out-direct-hash"></pre>
+          </div>
+
+          <div id="ctab-lattice" class="ctab-pane hidden">
+            <div class="panel-grid-2">
+              <div>
+                <label class="field-lbl" for="pg-lll-input">LLL Lattice / Knapsack Vector Input (<span class="tech">/api/lattice</span>)</label>
+                <textarea class="textarea" id="pg-lll-input" rows="3" placeholder="[[1, -1, 3], [1, 0, 5], [1, 2, 6]]"></textarea>
+                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-run-lll">Reduce Basis (LLL)</button>
+                  <button type="button" class="btn btn-sm" id="btn-direct-z3">Run Z3 Symbolic (<span class="tech">/api/symbolic_solve</span>)</button>
+                  <button type="button" class="btn btn-sm" id="btn-direct-math">Advanced Math</button>
+                </div>
+                <pre class="pre-box hidden" id="pg-lll-output" style="margin-top:8px;"></pre>
+              </div>
+              <div>
+                <label class="field-lbl" for="pg-mt-input">PRNG / MT19937 Output Sequence (<span class="tech">/api/prng</span>)</label>
+                <textarea class="textarea" id="pg-mt-input" rows="3" placeholder="3499211612, 581869302, 3890346734, 3586334548..."></textarea>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-run-untwist">Untwist State / Solve PRNG</button>
+                </div>
+                <pre class="pre-box hidden" id="pg-mt-output" style="margin-top:8px;"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div id="ctab-batch" class="ctab-pane hidden">
+            <label class="field-lbl" for="pg-batch-input">Parallel Batch Triage JSON (<span class="tech">/api/batch_solve</span>)</label>
+            <textarea class="textarea" id="pg-batch-input" rows="3" placeholder='[{"name": "Chall 1", "text": "666c61677b746573747d"}, {"name": "Chall 2", "text": "5d41402abc4b2a76b9719d911017c592"}]'></textarea>
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-run-batch">Run Parallel Batch Triage</button>
+            </div>
+            <div id="pg-batch-output" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sections: Results & Recovered Flags + Generated Exploit -->
+      <div class="panel-grid-2" id="result-card">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Results &amp; Recovered Flags</div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm" id="btn-verify-flag">Verify Plaintext</button>
+              <button type="button" class="btn btn-sm btn-teal hidden" id="copy-btn">Copy Flag</button>
+            </div>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="spec-cell" style="border-color:var(--border-teal);background:var(--surface-teal);">
+              <div class="spec-k" id="flag-eyebrow">Recovered Plaintext / Flag Verification</div>
+              <div class="spec-v" id="flag-text" style="font-size:14px;color:var(--accent-cyan);">Awaiting execution...</div>
+              <div id="flag-verify-status" class="panel-meta" style="margin-top:4px;">Verification status: Pending</div>
+            </div>
+            <div id="summary-row" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            <div id="all-results-wrap" class="hidden"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Generated Exploit &amp; Report Exports</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="code-copy">Copy Code</button>
+              <button type="button" class="btn btn-sm btn-teal" id="writeup-export-btn">Export Writeup (.md)</button>
+              <button type="button" class="btn btn-sm" id="poc-export-btn">Export PoC (.py)</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <pre class="pre-box" style="max-height:260px;"><code class="language-python" id="exploit-code"># Generated Python or SageMath solver code will appear here after agent execution.</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── 3. PENETRATION TESTING WORKSPACE (#6) ─────────────── -->
+    <section class="workspace-view" id="view-pentest">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Penetration Testing &amp; Security Assessment Workspace</h1>
+          <div class="view-subtitle">Scope-gated reconnaissance, web/auth security inspection, network service probing, and structured vulnerability findings.</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <span id="bounty-grade-badge" style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:13px;padding:3px 10px;border-radius:4px;background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.4);">Grade: ?</span>
-          <button type="button" class="code-copy" id="bounty-report-btn" style="background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.4);color:#fca5a5;display:none;">📋 View 10-Point Report</button>
+          <span class="badge sev-INFO" id="scope-gate-pill">Scope Gate: Unverified</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-validate-scope">Verify Scope Gate</button>
         </div>
       </div>
-      <div class="hash-card-inner" id="bounty-card-inner" style="padding:18px 20px;"><!-- filled by JS --></div>
-    </div>
 
-  </div><!-- /right-panel -->
+      <!-- Mandatory Scope & Target Form -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div class="panel-title">Authorization Scope &amp; Target Configuration (AGENTS.md)</div>
+          <span class="panel-meta">Required before active probes</span>
+        </div>
+        <div class="panel-body">
+          <div class="panel-grid-3">
+            <div>
+              <label class="field-lbl" for="bounty-url">Target URL or Host:Port</label>
+              <input type="text" class="input mono-input" id="bounty-url" placeholder="https://api.example.com/v1/auth" />
+            </div>
+            <div>
+              <label class="field-lbl" for="bounty-program">Authorized Program / Assessment Name</label>
+              <input type="text" class="input" id="bounty-program" placeholder="e.g. Authorized Staging Lab" />
+            </div>
+            <div>
+              <label class="field-lbl" for="bounty-scope">Explicit In-Scope Rule / Asset</label>
+              <input type="text" class="input mono-input" id="bounty-scope" placeholder="e.g. *.example.com or 127.0.0.1" />
+            </div>
+          </div>
+        </div>
+      </div>
 
-</div><!-- /main -->
+      <!-- Section 1: RECONNAISSANCE -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div class="panel-title">RECONNAISSANCE — Target, Service, Header &amp; Technology Inspection</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-audit-bounty">Passive Target Audit</button>
+            <button type="button" class="btn btn-sm btn-amber" id="btn-pt-socket-probe" title="Requires confirmation">Socket Port / Banner Probe</button>
+            <button type="button" class="btn btn-sm btn-amber" id="btn-pt-interactive-probe" title="Requires confirmation">Interactive Service Probe</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Module</th>
+                  <th>Target</th>
+                  <th>Observed State / Grade</th>
+                  <th>Technical Details</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="pt-recon-tbody">
+                <tr><td colspan="5" style="color:var(--text-muted);text-align:center;">No reconnaissance checks executed in this session.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
 
-<!-- ── Interactive Cryptographic Playground & Visualizer ────────────────── -->
-<div class="section-divider"><span>Interactive Cryptographic Playground &amp; Visualizer</span></div>
-<section class="playground-section" style="max-width:1180px;margin:0 auto 48px;padding:0 20px;">
-  <div class="card" style="border-color:rgba(124,58,237,.3);background:linear-gradient(180deg,rgba(15,23,42,.8),rgba(15,23,42,.95));">
-    <div class="card-head" style="border-bottom:1px solid rgba(148,163,184,.1);">
-      <div class="card-head-left">
-        <div class="step-badge" style="background:linear-gradient(135deg,#8b5cf6,#06b6d4)">🔬</div>
+      <!-- Section 2: WEB SECURITY + Section 3: NETWORK SECURITY -->
+      <div class="panel-grid-equal">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">WEB SECURITY — JWT, OAuth/SAML, Auth &amp; Injection Checks</div>
+            <span class="panel-meta">Non-destructive artifact &amp; auth tests</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label class="field-lbl" for="pg-jwt-input">JWT / Cookie / Token Artifact (<span class="tech">/api/bug_bounty/jwt_audit</span>)</label>
+              <textarea class="textarea" id="pg-jwt-input" rows="2" placeholder="Paste JWT (eyJ...) or live cookie/ciphertext artifact..."></textarea>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-forge-confusion">Audit JWT (RS/HS &amp; Secret)</button>
+                <button type="button" class="btn btn-sm" id="btn-forge-none">Decode &amp; Test alg:none</button>
+                <button type="button" class="btn btn-sm" id="btn-analyze-artifact">General Crypto Artifact Audit</button>
+              </div>
+              <pre class="pre-box hidden" id="pg-jwt-output" style="margin-top:6px;"></pre>
+            </div>
+
+            <div>
+              <label class="field-lbl" for="pg-oauth-input">OAuth 2.0 / SAML 2.0 Inspection (<span class="tech">/api/federated_audit</span>)</label>
+              <textarea class="textarea" id="pg-oauth-input" rows="2" placeholder="https://auth.target.com/oauth/authorize?response_type=code&client_id=..."></textarea>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                <button type="button" class="btn btn-sm btn-teal" id="btn-run-oauth-audit">Audit OAuth / SAML</button>
+                <button type="button" class="btn btn-sm btn-amber" id="btn-pt-timing-audit" title="Requires confirmation">Timing Side-Channel Check</button>
+              </div>
+              <div id="pg-oauth-output" style="margin-top:6px;"></div>
+            </div>
+
+            <div class="spec-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+              <div class="spec-cell"><div class="spec-k">File Upload Defense</div><div class="spec-v" style="color:var(--status-ok);">16-Point Active</div></div>
+              <div class="spec-cell"><div class="spec-k">CSRF Middleware</div><div class="spec-v" style="color:var(--status-ok);">HMAC + Origin</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">NETWORK SECURITY — Protocol, TLS &amp; Service Mapping</div>
+            <span class="panel-meta" id="bounty-grade-badge">Grade: —</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap" style="max-height:310px;overflow-y:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Surface</th>
+                    <th>Protocol / TLS</th>
+                    <th>Configuration Observation</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="pt-network-tbody">
+                  <tr><td colspan="4" style="color:var(--text-muted);text-align:center;">Run a Target URL Audit or Socket Probe to inspect TLS versions, cookies, headers, and banners.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: VULNERABILITY ASSESSMENT -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div class="panel-title">VULNERABILITY ASSESSMENT — Findings, CWE/CVE, Severity &amp; Remediation</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select class="select" id="pt-sev-filter" style="width:130px;padding:3px 6px;font-size:11.5px;">
+              <option value="ALL">All Severities</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+              <option value="INFO">Informational</option>
+            </select>
+            <button type="button" class="btn btn-sm hidden" id="bounty-report-btn">Generate 10-Point Report</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Vulnerability Finding</th>
+                  <th>CWE / CVE</th>
+                  <th>Evidence</th>
+                  <th>Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="pt-vuln-tbody">
+                <tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:18px;">No vulnerability findings recorded yet. Click any finding once populated to inspect full details.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── 4. EXECUTION MONITORING DASHBOARD (#7) ─────────────── -->
+    <section class="workspace-view" id="view-monitoring">
+      <div class="view-header">
         <div>
-          <div class="card-title" style="color:var(--text-1);">Cryptographic Playground &amp; Live Lab</div>
-          <div class="card-sub">Interactive visualizers for JWT Forgery, LLL Lattice Reduction, MT19937 Untwisting, OAuth/SAML Audits &amp; Batch Solves</div>
+          <h1 class="view-title">Execution Monitoring &amp; Telemetry</h1>
+          <div class="view-subtitle">Real-time backend operation counts, resource utilization, execution timeline, and live terminal logs.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="panel-meta tech" id="mon-server-time">Server: --:--:--</span>
+          <button type="button" class="btn btn-sm" id="btn-refresh-telemetry">Refresh Telemetry</button>
+          <button type="button" class="btn btn-sm btn-teal" id="btn-run-benchmark">Run 16-Suite Benchmark</button>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="pg-tab active" data-tab="jwt-lab">JWT Forge Lab</button>
-        <button type="button" class="pg-tab" data-tab="lll-lab">Lattice LLL Reducer</button>
-        <button type="button" class="pg-tab" data-tab="mt-lab">MT19937 Untwister</button>
-        <button type="button" class="pg-tab" data-tab="oauth-lab">OAuth &amp; SAML Auditor</button>
-        <button type="button" class="pg-tab" data-tab="batch-lab">CTF Batch Runner</button>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">Running Operations</div>
+          <div class="kpi-value" id="mon-running">0</div>
+          <div class="kpi-sub">Active async threads</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Completed Operations</div>
+          <div class="kpi-value" style="color:var(--status-ok);" id="mon-completed">0</div>
+          <div class="kpi-sub">Succeeded tool &amp; agent runs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Failed Operations</div>
+          <div class="kpi-value" style="color:var(--sev-critical);" id="mon-failed">0</div>
+          <div class="kpi-sub">HTTP 4xx/5xx or errors</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Host Memory Usage</div>
+          <div class="kpi-value" id="mon-mem-pct">—%</div>
+          <div class="bar-track"><div class="bar-fill" id="mon-mem-bar" style="width:0%"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Threads / CPU Cores</div>
+          <div class="kpi-value" id="mon-threads">—</div>
+          <div class="kpi-sub" id="mon-uptime">Uptime: 0s</div>
+        </div>
       </div>
+
+      <div class="panel-grid-2">
+        <!-- Tool Execution History & Timeline -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Tool Execution History &amp; Timeline</div>
+            <span class="panel-meta" id="mon-ops-count">0 operations</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap" style="max-height:310px;overflow-y:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Operation</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="mon-ops-tbody">
+                  <tr><td colspan="5" style="color:var(--text-muted);text-align:center;">Waiting for backend execution telemetry...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terminal Execution Panel -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Live Terminal Stream (<span class="mono">agent.stdout</span>)</div>
+            <button type="button" class="btn btn-sm" id="btn-clear-terminal-view">Clear View</button>
+          </div>
+          <div class="panel-body">
+            <div class="terminal-box" id="terminal">
+              <div class="term-line"><span class="term-ts">--:--:--</span><span class="term-msg info">Execution stream armed. Actual backend events will appear here with timestamps.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Tasks + Benchmark Output -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <div class="panel-title">Active Tasks &amp; 16-Discipline Evaluation Benchmark</div>
+          <span class="panel-meta" id="mon-active-summary">0 active jobs</span>
+        </div>
+        <div class="panel-body">
+          <div id="mon-active-jobs-list" style="margin-bottom:10px;font-size:12px;color:var(--text-secondary);">No active background LangGraph tasks running.</div>
+          <pre class="pre-box hidden" id="mon-benchmark-out"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── 5. HISTORY & REPORTS ─────────────── -->
+    <section class="workspace-view" id="view-reports">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Investigation History &amp; Exportable Reports</h1>
+          <div class="view-subtitle">Session investigation log, 10-point Markdown report viewer, and standalone PoC exporter.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-sm" id="report-copy">Copy Report</button>
+          <button type="button" class="btn btn-sm btn-teal" id="btn-download-report-md">Download Markdown</button>
+        </div>
+      </div>
+
+      <div class="panel-grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Session Investigation History</div>
+            <span class="panel-meta" id="hist-count">0 runs</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap" style="max-height:340px;overflow-y:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Type</th>
+                    <th>Target / Category</th>
+                    <th>Outcome</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="5" style="color:var(--text-muted);text-align:center;">No completed investigations in this browser session yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card" id="report-viewer">
+          <div class="panel-head">
+            <div class="panel-title">10-Point Technical Report Preview</div>
+            <span class="panel-meta">Markdown</span>
+          </div>
+          <div class="panel-body">
+            <pre class="pre-box" id="report-text" style="max-height:340px;">No report generated yet. Complete an investigation or click "Generate 10-Point Report" from Penetration Testing findings.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ════════════════════ RIGHT INVESTIGATION RESULTS PANEL (#9) ════════════════════ -->
+  <aside class="inspector" id="inspector-panel">
+    <div class="inspector-head">
+      <div>
+        <div style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Investigation Details</div>
+        <div class="panel-meta" id="insp-subtitle">Select any node or finding</div>
+      </div>
+      <button type="button" class="icon-btn" id="btn-close-inspector" title="Close Inspector (Esc)">×</button>
     </div>
-    <div class="card-body" style="padding:22px;">
-      
-      <!-- Tab 1: JWT Forge Lab -->
-      <div id="tab-jwt-lab" class="pg-content">
-        <label class="field-label">Paste JWT Token or Payload</label>
-        <textarea id="pg-jwt-input" class="pg-input" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoidmljdGltIiwicm9sZSI6InVzZXIifQ.sig..."></textarea>
-        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
-          <button type="button" class="pg-btn" id="btn-forge-none">🔓 Forge alg:none</button>
-          <button type="button" class="pg-btn" id="btn-forge-confusion" style="background:linear-gradient(135deg,#f59e0b,#ef4444);">🔀 RS256 &rarr; HS256 Confusion</button>
-          <button type="button" class="pg-btn" id="btn-crack-jwt-secret" style="background:linear-gradient(135deg,#10b981,#06b6d4);">🔑 Crack Secret</button>
-        </div>
-        <div id="pg-jwt-output-wrap" style="margin-top:14px;display:none;">
-          <label class="field-label" style="color:var(--cyan-l);">Output Result / Forged Token</label>
-          <pre style="background:rgba(0,0,0,.35);padding:10px 14px;border-radius:var(--radius-sm);border:1px solid rgba(148,163,184,.15);font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-1);word-break:break-all;" id="pg-jwt-output"></pre>
-        </div>
+
+    <div class="inspector-body" id="inspector-body">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <span class="badge sev-INFO" id="insp-severity">INFO</span>
+        <span class="badge st-pending" id="insp-status">Standby</span>
+        <span class="panel-meta tech" id="insp-timestamp" style="margin-left:auto;">--:--:--</span>
       </div>
 
-      <!-- Tab 2: LLL Reducer Lab -->
-      <div id="tab-lll-lab" class="pg-content" style="display:none;">
-        <label class="field-label">Basis Matrix or Knapsack Weights (JSON array: [[1, -1, 3], [1, 0, 5], [1, 2, 6]])</label>
-        <textarea id="pg-lll-input" class="pg-input" rows="3" placeholder="[[1, -1, 3], [1, 0, 5], [1, 2, 6]]"></textarea>
-        <div style="margin-top:12px;">
-          <button type="button" class="pg-btn" id="btn-run-lll">⚡ Reduce Basis via Rational LLL</button>
-        </div>
-        <div id="pg-lll-output-wrap" style="margin-top:14px;display:none;">
-          <label class="field-label" style="color:var(--violet-ll);">Reduced Basis Matrix &amp; Norms</label>
-          <pre style="background:rgba(0,0,0,.35);padding:10px 14px;border-radius:var(--radius-sm);border:1px solid rgba(148,163,184,.15);font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-1);" id="pg-lll-output"></pre>
-        </div>
+      <div>
+        <div style="font-size:14px;font-weight:600;color:var(--text-primary);" id="insp-name">Workstation Ready</div>
+        <div class="panel-meta" id="insp-category">System Overview</div>
       </div>
 
-      <!-- Tab 3: MT19937 Untwister Lab -->
-      <div id="tab-mt-lab" class="pg-content" style="display:none;">
-        <label class="field-label">Consecutive 32-bit PRNG Outputs (Comma or newline separated integers)</label>
-        <textarea id="pg-mt-input" class="pg-input" rows="3" placeholder="3499211612, 581869302, 3890346734, 3586334548..."></textarea>
-        <div style="margin-top:12px;">
-          <button type="button" class="pg-btn" id="btn-run-untwist">🎲 Untwist State &amp; Predict Next Output</button>
-        </div>
-        <div id="pg-mt-output-wrap" style="margin-top:14px;display:none;">
-          <label class="field-label" style="color:var(--amber);">Untwisted State &amp; Predicted Output</label>
-          <pre style="background:rgba(0,0,0,.35);padding:10px 14px;border-radius:var(--radius-sm);border:1px solid rgba(148,163,184,.15);font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-1);" id="pg-mt-output"></pre>
-        </div>
-      </div>
+      <details class="inspector-acc" open>
+        <summary>Description &amp; Summary<span>▾</span></summary>
+        <div class="acc-content" id="insp-description">Click any node in the Cytoscape investigation graph or any finding row in the workspace tables to inspect complete evidence, execution metadata, related findings, and remediation guidance.</div>
+      </details>
 
-      <!-- Tab 4: OAuth / SAML Lab -->
-      <div id="tab-oauth-lab" class="pg-content" style="display:none;">
-        <label class="field-label">OAuth 2.0 Authorization URL or SAML 2.0 XML Assertion</label>
-        <textarea id="pg-oauth-input" class="pg-input" rows="3" placeholder="https://auth.target.com/oauth/authorize?response_type=code&amp;client_id=123&amp;redirect_uri=https://app.target.com/callback"></textarea>
-        <div style="margin-top:12px;">
-          <button type="button" class="pg-btn" id="btn-run-oauth-audit">🛡️ Audit Federated Identity Security</button>
+      <details class="inspector-acc" open>
+        <summary>Technical Evidence<span>▾</span></summary>
+        <div class="acc-content">
+          <pre class="pre-box" id="insp-evidence" style="max-height:150px;">No evidence selected.</pre>
         </div>
-        <div id="pg-oauth-output-wrap" style="margin-top:14px;display:none;">
-          <label class="field-label" style="color:#fca5a5;">Audit Findings &amp; CWE Analysis</label>
-          <div id="pg-oauth-output" style="background:rgba(0,0,0,.35);padding:12px 14px;border-radius:var(--radius-sm);border:1px solid rgba(148,163,184,.15);"></div>
-        </div>
-      </div>
+      </details>
 
-      <!-- Tab 5: CTF Batch Runner -->
-      <div id="tab-batch-lab" class="pg-content" style="display:none;">
-        <label class="field-label">Challenges Batch (JSON list: [{"name": "Chall1", "text": "..."}, ...])</label>
-        <textarea id="pg-batch-input" class="pg-input" rows="4" placeholder='[{"name": "Chall 1", "text": "666c61677b746573747d"}, {"name": "Chall 2", "text": "5d41402abc4b2a76b9719d911017c592"}]'></textarea>
-        <div style="margin-top:12px;">
-          <button type="button" class="pg-btn" id="btn-run-batch" style="background:linear-gradient(135deg,#06b6d4,#10b981);">🚀 Run Parallel Batch Triage</button>
-        </div>
-        <div id="pg-batch-output-wrap" style="margin-top:14px;display:none;">
-          <label class="field-label" style="color:var(--emerald);">Batch Triage Leaderboard</label>
-          <div id="pg-batch-output"></div>
-        </div>
-      </div>
+      <details class="inspector-acc">
+        <summary>Execution Details<span>▾</span></summary>
+        <div class="acc-content" id="insp-exec-details">No execution metadata recorded for this selection.</div>
+      </details>
 
+      <details class="inspector-acc">
+        <summary>Related Findings<span>▾</span></summary>
+        <div class="acc-content" id="insp-related">None linked yet.</div>
+      </details>
+
+      <details class="inspector-acc" open>
+        <summary>Recommended Remediation<span>▾</span></summary>
+        <div class="acc-content" id="insp-remediation">Follow standard cryptographic hygiene and verify target authorization scope.</div>
+      </details>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ════════════════════ CONFIRMATION MODAL (#10) ════════════════════ -->
+<div class="modal-backdrop hidden" id="confirm-modal">
+  <div class="modal-dialog">
+    <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:6px;" id="confirm-title">Confirm Active Security Operation</div>
+    <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;margin-bottom:14px;" id="confirm-message"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" class="btn btn-sm" id="confirm-cancel">Cancel</button>
+      <button type="button" class="btn btn-sm btn-amber" id="confirm-proceed">Confirm &amp; Execute</button>
     </div>
   </div>
-</section>
-
-<!-- ── Attack Categories & Capabilities ───────────────────────────────────── -->
-<div class="section-divider"><span>Supported Attack Categories &amp; Cryptanalysis</span></div>
-<section class="catalog-section">
-  <div class="catalog-grid">
-    
-    <!-- RSA Cryptanalysis -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🔑</span> RSA Cryptanalysis</div>
-        <span class="catalog-badge badge-rsa">15 Attacks + LLL</span>
-      </div>
-      <div class="catalog-desc">
-        Comprehensive integer factorization, low private/public exponents, fault injection, and lattice reduction with pure Python and SageMath/gmpy2 backends.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Wiener (e/d)</span>
-        <span class="catalog-tag">Fermat Factorization</span>
-        <span class="catalog-tag">Pollard p-1 &amp; Rho</span>
-        <span class="catalog-tag">Common Modulus</span>
-        <span class="catalog-tag">Håstad Broadcast</span>
-        <span class="catalog-tag">Franklin-Reiter</span>
-        <span class="catalog-tag">Coppersmith Roots</span>
-        <span class="catalog-tag">Boneh-Durfee LLL</span>
-        <span class="catalog-tag">ROCA CVE-2017-15361</span>
-        <span class="catalog-tag">Partial Key Exposure</span>
-        <span class="catalog-tag">Bellcore CRT Fault</span>
-        <span class="catalog-tag">Continued Fractions</span>
-      </div>
-    </div>
-
-    <!-- Elliptic Curve Cryptography (ECC) -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>📐</span> ECC Cryptanalysis</div>
-        <span class="catalog-badge badge-ecc">10 Attacks + LLL</span>
-      </div>
-      <div class="catalog-desc">
-        Pure Python Weierstrass curve arithmetic, discrete logarithm attacks (BSGS, Pollard's Rho, Pohlig-Hellman, Smart's anomalous lift), invalid/small subgroup recovery, and lattice-based ECDSA nonce attacks (reused, biased, partial leakage).
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Baby-Step Giant-Step</span>
-        <span class="catalog-tag">Pollard's Rho ECDLP</span>
-        <span class="catalog-tag">Pohlig-Hellman Subgroup</span>
-        <span class="catalog-tag">Smart's Anomalous Attack</span>
-        <span class="catalog-tag">Invalid Curve Validation</span>
-        <span class="catalog-tag">Small Subgroup Leakage</span>
-        <span class="catalog-tag">ECDSA Nonce Reuse</span>
-        <span class="catalog-tag">Biased Nonce HNP (LLL)</span>
-        <span class="catalog-tag">Partial Nonce Leakage</span>
-        <span class="catalog-tag">ECDLP Scalar Recovery</span>
-      </div>
-    </div>
-
-    <!-- Symmetric Cryptography -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🛡️</span> Symmetric Cryptography</div>
-        <span class="catalog-badge badge-sym">10 Attacks &amp; 6 Ciphers</span>
-      </div>
-      <div class="catalog-desc">
-        Complete cryptanalysis suite for AES (128/192/256), DES, 3DES, Blowfish, ChaCha20, and RC4 across ECB, CBC, CFB, OFB, CTR, and authenticated GCM modes with GF(2^128) GHASH operations.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">ECB Byte-at-a-Time</span>
-        <span class="catalog-tag">CBC Bit-Flipping</span>
-        <span class="catalog-tag">Padding Oracle (Vaudenay)</span>
-        <span class="catalog-tag">CTR Nonce Reuse</span>
-        <span class="catalog-tag">GCM GHASH Forgery</span>
-        <span class="catalog-tag">Known-Plaintext (KPA)</span>
-        <span class="catalog-tag">Chosen-Plaintext (CPA)</span>
-        <span class="catalog-tag">Differential (DDT)</span>
-        <span class="catalog-tag">Linear (LAT)</span>
-        <span class="catalog-tag">Meet-in-the-Middle</span>
-      </div>
-    </div>
-
-    <!-- Classical Cryptanalysis -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>📜</span> Classical Cryptanalysis</div>
-        <span class="catalog-badge badge-classical">18 Methods</span>
-      </div>
-      <div class="catalog-desc">
-        Full suite of historical ciphers with automated quadgram N-gram scoring, frequency analysis, key length estimation, and matrix algebra.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Caesar Brute Force</span>
-        <span class="catalog-tag">Affine Cipher</span>
-        <span class="catalog-tag">Vigenère Solver</span>
-        <span class="catalog-tag">Atbash</span>
-        <span class="catalog-tag">ROT13 / ROT47</span>
-        <span class="catalog-tag">Monoalphabetic</span>
-        <span class="catalog-tag">Playfair 5x5</span>
-        <span class="catalog-tag">Hill Matrix 2x2/3x3</span>
-        <span class="catalog-tag">Rail Fence</span>
-        <span class="catalog-tag">Columnar Transposition</span>
-        <span class="catalog-tag">Kasiski Examination</span>
-        <span class="catalog-tag">Index of Coincidence</span>
-        <span class="catalog-tag">N-gram Quadgrams</span>
-      </div>
-    </div>
-
-    <!-- XOR & Stream Ciphers -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>⊕</span> XOR &amp; Stream Ciphers</div>
-        <span class="catalog-badge badge-block">XOR &amp; State</span>
-      </div>
-      <div class="catalog-desc">
-        Statistical, byte-frequency, and known-plaintext attacks against stream ciphers, many-time pads, and pseudo-random generators.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Single-Byte XOR</span>
-        <span class="catalog-tag">Repeating-Key XOR</span>
-        <span class="catalog-tag">Known-Plaintext Recovery</span>
-        <span class="catalog-tag">Crib Dragging</span>
-        <span class="catalog-tag">Many-Time Pad (MTP)</span>
-        <span class="catalog-tag">LCG State Recovery</span>
-        <span class="catalog-tag">MT19937 Mersenne</span>
-        <span class="catalog-tag">Bitwise Rotations</span>
-      </div>
-    </div>
-
-    <!-- Modern Ciphers & Encodings -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🛡️</span> Modern &amp; Encodings</div>
-        <span class="catalog-badge badge-hash">Hashes &amp; Oracles</span>
-      </div>
-      <div class="catalog-desc">
-        Block cipher modes, oracle attacks, elliptic curve discrete logarithms, and automated recursive multi-layer encoding stripping.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">AES Padding Oracle</span>
-        <span class="catalog-tag">ECB Byte-at-a-Time</span>
-        <span class="catalog-tag">Pohlig-Hellman DLP</span>
-        <span class="catalog-tag">LSB Oracle Bits</span>
-        <span class="catalog-tag">Base64 / 32 / 85</span>
-        <span class="catalog-tag">Hex &amp; Binary</span>
-        <span class="catalog-tag">Hash ID (MD5/SHA/NTLM)</span>
-        <span class="catalog-tag">Recursive Onion Peel</span>
-      </div>
-    </div>
-
-    <!-- PRNG & LFSR Cryptanalysis -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🎲</span> PRNG &amp; LFSR Cryptanalysis</div>
-        <span class="catalog-badge badge-block">Pure Python Solvers</span>
-      </div>
-      <div class="catalog-desc">
-        Mersenne Twister MT19937 state untwister &amp; Python random cloner, LCG modulus/multiplier recovery via determinant GCD, and LFSR Berlekamp-Massey over GF(2).
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">MT19937 State Recovery</span>
-        <span class="catalog-tag">Python random Cloner</span>
-        <span class="catalog-tag">LCG Modulus Determinant</span>
-        <span class="catalog-tag">LCG Multiplier / Increment</span>
-        <span class="catalog-tag">LFSR Berlekamp-Massey</span>
-        <span class="catalog-tag">GF(2) Keystream Predictor</span>
-      </div>
-    </div>
-
-    <!-- Lattice Cryptography & Knapsack -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🕸️</span> Lattice Cryptography</div>
-        <span class="catalog-badge badge-rsa">LLL &amp; Knapsack</span>
-      </div>
-      <div class="catalog-desc">
-        Exact rational Lenstra-Lenstra-Lovász (LLL) basis reduction, Clos-Chor-Lemke low-density subset-sum solver, Merkle-Hellman knapsack cryptosystem attacks, and Babai's Nearest Plane (CVP).
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Exact Rational LLL</span>
-        <span class="catalog-tag">Gram-Schmidt Orthogonalization</span>
-        <span class="catalog-tag">Clos-Chor-Lemke Knapsack</span>
-        <span class="catalog-tag">Merkle-Hellman Trapdoor</span>
-        <span class="catalog-tag">Babai Nearest Plane (CVP)</span>
-        <span class="catalog-tag">Low-Density Subset Sum</span>
-      </div>
-    </div>
-
-    <!-- Steganography & Network Bridge -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🖼️</span> Stego &amp; Netcat Bridge</div>
-        <span class="catalog-badge badge-hash">Carving &amp; Sockets</span>
-      </div>
-      <div class="catalog-desc">
-        RGB channel LSB plane extraction, trailing payload carving past standard EOF markers (PNG IEND, JPEG EOI), embedded archive extraction, and live Netcat TCP socket oracle dialogue.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">RGB LSB Extraction</span>
-        <span class="catalog-tag">PNG IEND Trailing Carving</span>
-        <span class="catalog-tag">JPEG EOI Payload Carving</span>
-        <span class="catalog-tag">Embedded ZIP / Gzip</span>
-        <span class="catalog-tag">Netcat TCP Client</span>
-        <span class="catalog-tag">Remote Padding Oracle</span>
-      </div>
-    </div>
-
-    <!-- Advanced Mathematical Cryptanalysis -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🧮</span> Advanced Mathematical Cryptanalysis</div>
-        <span class="catalog-badge badge-rsa">18 Disciplines</span>
-      </div>
-      <div class="catalog-desc">
-        Comprehensive computational algebra &amp; number theory: LLL/BKZ lattice reduction, Cantor-Zassenhaus polynomial factorization, Buchberger Gröbner bases, Hensel lifting, Generalized non-coprime CRT, Gaussian elimination (GF(2)/GF(p)/Q), Tonelli-Shanks, DPLL SAT &amp; Z3 constraint solving, and finite fields.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">BKZ Reduction</span>
-        <span class="catalog-tag">Buchberger Gröbner</span>
-        <span class="catalog-tag">Cantor-Zassenhaus</span>
-        <span class="catalog-tag">Hensel Lifting</span>
-        <span class="catalog-tag">Generalized CRT</span>
-        <span class="catalog-tag">Gaussian GF(2)/GF(p)</span>
-        <span class="catalog-tag">Tonelli-Shanks</span>
-        <span class="catalog-tag">DPLL SAT Solver</span>
-        <span class="catalog-tag">GF(2^m) Field Math</span>
-        <span class="catalog-tag">Pohlig-Hellman DLog</span>
-        <span class="catalog-tag">Berlekamp-Massey</span>
-        <span class="catalog-tag">MT19937 Reconstruction</span>
-      </div>
-    </div>
-
-    <!-- Hash Cryptanalysis & Cracking -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🔑</span> Hash Cryptanalysis &amp; Cracking</div>
-        <span class="catalog-badge badge-hash">Hashes &amp; Collisions</span>
-      </div>
-      <div class="catalog-desc">
-        Hash type identification (MD5, SHA-1, SHA-224/256/384/512, SHA-3, NTLM), embedded dictionary attack, brute-force generator, Merkle-Damgård length extension attack analysis, birthday collision demonstration, and Hashcat/John command generation.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Hash Identification</span>
-        <span class="catalog-tag">Dictionary Attack</span>
-        <span class="catalog-tag">Length Extension</span>
-        <span class="catalog-tag">Merkle-Damgård Pad</span>
-        <span class="catalog-tag">Birthday Paradox</span>
-        <span class="catalog-tag">Collision Analysis</span>
-        <span class="catalog-tag">Hashcat Integration</span>
-        <span class="catalog-tag">John the Ripper</span>
-      </div>
-    </div>
-
-    <!-- Autonomous Attack Selector & Verification Engine -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🎯</span> Autonomous Selector &amp; Verification</div>
-        <span class="catalog-badge badge-ecc">Strategy &amp; Verification</span>
-      </div>
-      <div class="catalog-desc">
-        Parameter extraction engine (N, e, c, p, q, G, Q, d, iv, nonce), ciphertext characterization (Shannon entropy, character frequency, base patterns), prioritized attack ranking (probability and computational cost), configurable CTF regexes, and 10-point solution report synthesis.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Parameter Extraction</span>
-        <span class="catalog-tag">Shannon Entropy</span>
-        <span class="catalog-tag">Hypothesis Ranking</span>
-        <span class="catalog-tag">Cost Estimation</span>
-        <span class="catalog-tag">Configurable Flags</span>
-        <span class="catalog-tag">Plaintext Sanity</span>
-        <span class="catalog-tag">RSA Round-trip</span>
-        <span class="catalog-tag">10-Point Synthesis</span>
-      </div>
-    </div>
-
-    <!-- Custom Bitwise & Z3 Symbolic Reverser -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>⚡</span> Custom Bitwise &amp; Z3 Symbolic Reverser</div>
-        <span class="catalog-badge badge-symm">Z3 &amp; PureBitVec</span>
-      </div>
-      <div class="catalog-desc">
-        Pure-Python AST and Z3 symbolic bitwise expression solver, custom Feistel network inverter, 256-state byte lookup preimage searcher, indexed transform inverters, and GF(2) linear system solvers for reversing non-standard CTF challenges.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">PureBitVec AST</span>
-        <span class="catalog-tag">Z3 SMT Solver</span>
-        <span class="catalog-tag">Custom Feistel Inversion</span>
-        <span class="catalog-tag">Byte Preimage Search</span>
-        <span class="catalog-tag">GF(2) Gaussian Solver</span>
-        <span class="catalog-tag">Bitwise Scrambler Reversal</span>
-      </div>
-    </div>
-
-    <!-- Post-Quantum NTRU & LWE Lattice Suite -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🌐</span> Post-Quantum NTRU &amp; LWE Lattice Suite</div>
-        <span class="catalog-badge badge-lattice">Lattice &amp; PQC</span>
-      </div>
-      <div class="catalog-desc">
-        Post-quantum cryptanalysis engine supporting Coppersmith-Shamir circulant lattice reduction for NTRU public key decryption, polynomial ring convolution arithmetic in Zq[x]/(x^N - 1), and Kannan embedding for Learning With Errors (LWE).
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">NTRU Key Recovery</span>
-        <span class="catalog-tag">LWE Kannan Embedding</span>
-        <span class="catalog-tag">Circulant Lattice</span>
-        <span class="catalog-tag">Ring Convolution</span>
-        <span class="catalog-tag">LLL Reduction</span>
-        <span class="catalog-tag">CVP / SVP Solver</span>
-      </div>
-    </div>
-
-    <!-- Autonomous Interactive Socket Oracle Engine -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🔌</span> Autonomous Interactive Socket Oracle</div>
-        <span class="catalog-badge badge-xor">Socket &amp; Oracles</span>
-      </div>
-      <div class="catalog-desc">
-        Autonomous TCP netcat service interactor with dynamic banner extraction, interactive CLI menu parsing, automated padding oracle probes, and RSA parity leak wrappers for live CTF remote servers.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Netcat TCP Session</span>
-        <span class="catalog-tag">Interactive Menu Parsing</span>
-        <span class="catalog-tag">Padding Oracle Adapter</span>
-        <span class="catalog-tag">RSA Parity Oracle</span>
-        <span class="catalog-tag">Auto Probe &amp; Solve</span>
-        <span class="catalog-tag">Remote CTF Exploitation</span>
-      </div>
-    </div>
-
-    <!-- Crypto Bug Bounty Assistant (AGENTS.md) -->
-    <div class="catalog-card">
-      <div class="catalog-head">
-        <div class="catalog-title"><span>🎯</span> Crypto Bug Bounty Assistant</div>
-        <span class="catalog-badge badge-rsa" style="background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.3);">Scope Gated &amp; Responsible</span>
-      </div>
-      <div class="catalog-desc">
-        Operational framework conforming to AGENTS.md: Mandatory 3-factor scope gatekeeping (program, URL, in-scope quote), live artifact audit (JWT alg:none, RS256/HS256 key confusion, weak secret cracking, session token PRNG &amp; MT19937 timestamp seeding, ECB cookie leakage, GCM nonce reuse, TLS key audits), and 10-point responsible disclosure writeups with CVSS v3.1 vector calculation and CWE mappings.
-      </div>
-      <div class="catalog-tags">
-        <span class="catalog-tag">Mandatory Scope Gate</span>
-        <span class="catalog-tag">JWT alg:none Bypass</span>
-        <span class="catalog-tag">RS256/HS256 Confusion</span>
-        <span class="catalog-tag">Weak Secret Cracking</span>
-        <span class="catalog-tag">MT19937 Token Seeding</span>
-        <span class="catalog-tag">ECB Pattern Leakage</span>
-        <span class="catalog-tag">GCM Nonce Reuse</span>
-        <span class="catalog-tag">CVSS v3.1 &amp; CWE</span>
-        <span class="catalog-tag">10-Point Disclosure Writeup</span>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<!-- ── How it Works ───────────────────────────────────────────────────────── -->
-<div class="section-divider"><span>How It Works</span></div>
-<section class="how-section">
-  <div class="how-grid">
-    <div class="how-card">
-      <div class="how-num">Step 01</div>
-      <span class="how-icon">🔍</span>
-      <div class="how-title">Classify &amp; Plan</div>
-      <div class="how-desc">Llama-3 reads the challenge parameters, identifies the crypto category, pinpoints the mathematical flaw, and selects the optimal attack vector.</div>
-    </div>
-    <div class="how-card">
-      <div class="how-num">Step 02</div>
-      <span class="how-icon">⚙️</span>
-      <div class="how-title">Generate Exploit</div>
-      <div class="how-desc">The model writes a standalone Python or SageMath exploit script. If a previous attempt failed, the error is injected as feedback for self-correction.</div>
-    </div>
-    <div class="how-card">
-      <div class="how-num">Step 03</div>
-      <span class="how-icon">🐳</span>
-      <div class="how-title">Execute in Sandbox</div>
-      <div class="how-desc">Code runs inside an ephemeral Docker container (SageMath + gmpy2 + pwntools) with no network, memory limits, and a strict 30-second timeout.</div>
-    </div>
-    <div class="how-card">
-      <div class="how-num">Step 04</div>
-      <span class="how-icon">✨</span>
-      <div class="how-title">Extract Decoded Output</div>
-      <div class="how-desc">The agent extracts any recovered plaintext, secret keys, or decoded flag from execution. On failure, it retries up to 4 times, self-correcting the exploit.</div>
-    </div>
-  </div>
-</section>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
-<script>
-/* ── Char counter ─────────────────────────────────────────────────────────── */
-const ta = document.getElementById('challenge-text');
-const cc = document.getElementById('char-count');
-ta.addEventListener('input', () => { cc.textContent = ta.value.length.toLocaleString() + ' chars'; });
-
-/* ── Category cards ───────────────────────────────────────────────────────── */
-document.getElementById('cat-grid').addEventListener('click', e => {
-  const card = e.target.closest('.cat-card');
-  if (!card) return;
-  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
-  card.classList.add('active');
-  card.querySelector('input').checked = true;
-});
-
-/* ── Attack chips ─────────────────────────────────────────────────────────── */
-document.getElementById('attack-wrap').addEventListener('click', e => {
-  const chip = e.target.closest('.att-chip');
-  if (!chip) return;
-  document.querySelectorAll('.att-chip').forEach(c => c.classList.remove('active'));
-  chip.classList.add('active');
-});
-function selectedAttack() {
-  return document.querySelector('.att-chip.active')?.dataset.val || 'auto';
-}
-function selectedCategory() {
-  return document.querySelector('.cat-card.active')?.dataset.val || 'auto';
-}
-
-/* ── Fetch active model & fallback status ─────────────────────────────────── */
-fetch('/api/models')
-  .then(r => r.json())
-  .then(d => {
-    if (d && d.active_model) {
-      const activeEl = document.getElementById('active-model-name');
-      const countEl  = document.getElementById('fallback-count-badge');
-      if (activeEl) activeEl.textContent = d.active_model;
-      const fallbacksCount = (d.all_models ? d.all_models.length : 1) - 1;
-      if (countEl) {
-        countEl.textContent = fallbacksCount > 0 ? `(+${fallbacksCount} fallbacks)` : '';
-      }
-      const badge = document.getElementById('llm-model-badge');
-      if (badge && d.all_models) {
-        badge.title = `Active: ${d.active_model}\nFallback Chain: ${d.all_models.join(' → ')}\nAPI Keys Configured: ${d.total_keys}`;
-      }
-    }
-  })
-  .catch(() => {});
-
-/* ── Multi-File Upload & Multi-Format Handling ────────────────────────────── */
-const uploadZone     = document.getElementById('upload-zone');
-const fileInput      = document.getElementById('file-input');
-const fileListWrap   = document.getElementById('file-list-wrap');
-const fileCountLabel = document.getElementById('file-count-label');
-const fileClearAll   = document.getElementById('file-clear-all');
-const fileItemsBox   = document.getElementById('file-items-container');
-
-let uploadedFiles = []; // Array of File objects
-
-function fmt(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';}
-
-function getFileIconAndType(filename) {
-  const ext = (filename.includes('.') ? filename.split('.').pop() : '').toLowerCase();
-  if (['png','jpg','jpeg','bmp','gif','webp','tiff','tif','svg','ico'].includes(ext)) {
-    return { icon: '🖼️', type: 'Image / Stego' };
-  }
-  if (ext === 'py') {
-    return { icon: '🐍', type: 'Python Script' };
-  }
-  if (ext === 'sage') {
-    return { icon: '🌿', type: 'SageMath Script' };
-  }
-  if (['c','cpp','h','hpp','rs','go','java','js','ts','sh','bash'].includes(ext)) {
-    return { icon: '⚙️', type: 'Source Code' };
-  }
-  if (['pem','pub','key','crt','cer','der','asc','pgp','gpg','pfx'].includes(ext)) {
-    return { icon: '🔑', type: 'Cryptographic Key' };
-  }
-  if (['enc','bin','raw','hex','b64','bytes','dat','dump'].includes(ext)) {
-    return { icon: '🔒', type: 'Encrypted / Binary' };
-  }
-  if (['json','yaml','yml','xml','toml'].includes(ext)) {
-    return { icon: '📋', type: 'Structured Data' };
-  }
-  if (['txt','log','out','ans','in','md','rst'].includes(ext)) {
-    return { icon: '📄', type: 'Text / Output' };
-  }
-  if (['zip','tar','gz','bz2','xz','7z'].includes(ext)) {
-    return { icon: '📦', type: 'Archive' };
-  }
-  if (['pcap','pcapng'].includes(ext)) {
-    return { icon: '📡', type: 'Packet Capture' };
-  }
-  if (['wav','mp3','ogg','flac'].includes(ext)) {
-    return { icon: '🎵', type: 'Audio / Stego' };
-  }
-  return { icon: '📎', type: 'File (' + (ext.toUpperCase() || 'DATA') + ')' };
-}
-
-function renderFileList() {
-  if (uploadedFiles.length === 0) {
-    fileListWrap.style.display = 'none';
-    fileItemsBox.innerHTML = '';
-    return;
-  }
-  fileListWrap.style.display = 'flex';
-  fileCountLabel.textContent = `📁 Attached Files (${uploadedFiles.length})`;
-  fileItemsBox.innerHTML = '';
-
-  uploadedFiles.forEach((file, index) => {
-    const meta = getFileIconAndType(file.name);
-    const item = document.createElement('div');
-    item.className = 'file-pill-item';
-    item.innerHTML = `
-      <div class="file-pill-left">
-        <span class="file-pill-icon">${meta.icon}</span>
-        <div class="file-pill-details">
-          <span class="file-pill-name" title="${esc(file.name)}">${esc(file.name)}</span>
-          <span class="file-pill-meta">${fmt(file.size)} · ${meta.type}</span>
-        </div>
-      </div>
-      <button type="button" class="file-remove-btn" data-index="${index}" title="Remove file">✕</button>
-    `;
-    fileItemsBox.appendChild(item);
-  });
-
-  // Attach individual remove handlers
-  fileItemsBox.querySelectorAll('.file-remove-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = parseInt(btn.dataset.index, 10);
-      uploadedFiles.splice(idx, 1);
-      renderFileList();
-    });
-  });
-}
-
-const DANGEROUS_EXTS = ['exe', 'bat', 'cmd', 'ps1', 'vbs', 'sh', 'php', 'phtml', 'dll', 'so', 'msi', 'scr', 'svg', 'html', 'htm', 'js', 'jar', 'war', 'jsp', 'asp', 'aspx', 'cgi'];
-
-function addFiles(newFiles) {
-  if (!newFiles || newFiles.length === 0) return;
-  const MAX_PER_FILE = 10 * 1024 * 1024; // 10MB
-  const MAX_FILES = 10;
-
-  for (let i = 0; i < newFiles.length; i++) {
-    const f = newFiles[i];
-
-    // File count quota
-    if (uploadedFiles.length >= MAX_FILES) {
-      appendLog(`⚠️ Upload limit: Maximum ${MAX_FILES} files allowed. Skipped '${f.name}'.`, 't-warn');
-      break;
-    }
-
-    // Individual file size limit
-    if (f.size > MAX_PER_FILE) {
-      appendLog(`❌ File '${f.name}' exceeds the 10 MB limit (${(f.size/1048576).toFixed(1)} MB).`, 't-err');
-      continue;
-    }
-
-    // Extension and double extension validation
-    const parts = f.name.toLowerCase().split('.');
-    if (parts.length > 1) {
-      let isDangerous = false;
-      for (let p = 1; p < parts.length; p++) {
-        if (DANGEROUS_EXTS.includes(parts[p])) {
-          appendLog(`🛡️ Security Block: Disallowed script/executable extension '.${parts[p]}' in '${f.name}'.`, 't-err');
-          isDangerous = true;
-          break;
-        }
-      }
-      if (isDangerous) continue;
-    }
-
-    const exists = uploadedFiles.some(existing => existing.name === f.name && existing.size === f.size);
-    if (!exists) {
-      uploadedFiles.push(f);
-    }
-  }
-  renderFileList();
-}
-
-fileInput.addEventListener('change', () => {
-  if (fileInput.files) {
-    addFiles(fileInput.files);
-    fileInput.value = '';
-  }
-});
-
-fileClearAll.addEventListener('click', (e) => {
-  e.stopPropagation();
-  uploadedFiles = [];
-  fileInput.value = '';
-  renderFileList();
-});
-
-['dragenter','dragover'].forEach(ev => uploadZone.addEventListener(ev, e => {
-  e.preventDefault();
-  uploadZone.classList.add('drag');
-}));
-['dragleave','drop'].forEach(ev => uploadZone.addEventListener(ev, () => {
-  uploadZone.classList.remove('drag');
-}));
-uploadZone.addEventListener('drop', e => {
-  e.preventDefault();
-  uploadZone.classList.remove('drag');
-  if (e.dataTransfer && e.dataTransfer.files) {
-    addFiles(e.dataTransfer.files);
-  }
-});
-
-/* ── Terminal ─────────────────────────────────────────────────────────────── */
-const terminal = document.getElementById('terminal');
-const idlePh   = document.getElementById('idle-ph');
-let termStarted = false;
-
-function ts(){return new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-
-function appendLog(msg, type='t-info'){
-  if (!termStarted) {
-    terminal.innerHTML = '';
-    termStarted = true;
-  }
-  const d = document.createElement('div');
-  d.className = `tl ${type}`;
-  d.innerHTML = `<span class="ts">${ts()}</span><span class="tm">${esc(msg)}</span>`;
-  terminal.appendChild(d);
-  terminal.scrollTop = terminal.scrollHeight;
-}
-
-function logType(msg){
-  const m = msg.toLowerCase();
-  if (m.includes('flag captured')||m.includes('🚩')) return 't-flag';
-  if (m.includes('step')||m.includes('classif')||m.includes('generat')||m.includes('execut')||m.includes('🔍')||m.includes('⚙️')||m.includes('🚀')) return 't-step';
-  if (m.includes('error')||m.includes('⚠️')||m.includes('failed')||m.includes('❌')) return 't-err';
-  if (m.includes('success')||m.includes('✅')||m.includes('output')) return 't-ok';
-  return 't-info';
-}
-
-/* ── Steps ────────────────────────────────────────────────────────────────── */
-const stepMap = {classify:'s-classify',generate:'s-generate',execute:'s-execute',result:'s-result'};
-let lastStep = null;
-const pipelineSub = document.getElementById('pipeline-sub');
-
-function setStepActive(key){
-  if (lastStep && lastStep !== key) setStepDone(lastStep);
-  const el = document.getElementById(stepMap[key]);
-  el.classList.add('active');
-  el.classList.remove('done');
-  lastStep = key;
-  const labels = {classify:'Classifying challenge…',generate:'Generating exploit…',execute:'Executing in sandbox…',result:'Finalizing result…'};
-  pipelineSub.textContent = labels[key] || '';
-}
-function setStepDone(key){
-  const el = document.getElementById(stepMap[key]);
-  el.classList.remove('active'); el.classList.add('done');
-  el.querySelector('.step-node').textContent = '✓';
-}
-function guessStep(msg){
-  const m = msg.toLowerCase();
-  if (m.includes('classif')||m.includes('step 1')) return 'classify';
-  if (m.includes('generat')||m.includes('step 2')) return 'generate';
-  if (m.includes('execut') ||m.includes('step 3')) return 'execute';
-  if (m.includes('flag')   ||m.includes('step 4')) return 'result';
-  return null;
-}
-
-/* ── Submit ───────────────────────────────────────────────────────────────── */
-const btnSubmit = document.getElementById('btn-submit');
-const btnText   = document.getElementById('btn-text');
-const spinner   = document.getElementById('spinner');
-const resultCard = document.getElementById('result-card');
-
-function setBusy(v){
-  btnSubmit.disabled = v;
-  spinner.style.display = v ? 'block' : 'none';
-  btnText.textContent = v ? 'Agent Running…' : 'Launch Agent';
-  document.querySelector('.btn-icon').style.display = v ? 'none' : 'block';
-}
-
-btnSubmit.addEventListener('click', async () => {
-  const text = ta.value.trim();
-  const bountyVal = document.getElementById('bounty-url')?.value?.trim() || '';
-  if (!text && uploadedFiles.length === 0 && !bountyVal) {
-    ta.focus();
-    ta.style.borderColor='rgba(244,63,94,.5)';
-    setTimeout(()=>ta.style.borderColor='',2000);
-    return;
-  }
-
-  // Reset
-  termStarted = false;
-  terminal.innerHTML = '';
-  resultCard.style.display = 'none';
-  document.getElementById('hash-card').style.display = 'none';
-  const bountyCard = document.getElementById('bounty-card');
-  if (bountyCard) bountyCard.style.display = 'none';
-  ['s-classify','s-generate','s-execute','s-result'].forEach(id => {
-    const el = document.getElementById(id);
-    el.classList.remove('active','done');
-    el.querySelector('.step-node').textContent = id.slice(-1)==='y'?'1':id.slice(-2,-1)==='t'&&id.includes('resul')?'4':id.includes('gen')?'2':'3';
-  });
-  document.getElementById('s-classify').querySelector('.step-node').textContent = '1';
-  document.getElementById('s-generate').querySelector('.step-node').textContent = '2';
-  document.getElementById('s-execute').querySelector('.step-node').textContent = '3';
-  document.getElementById('s-result').querySelector('.step-node').textContent = '4';
-  lastStep = null;
-  pipelineSub.textContent = 'Sending challenge…';
-  setBusy(true);
-  appendLog('Sending challenge to agent…', 't-step');
-
-  // Scroll to progress
-  document.getElementById('progress-card').scrollIntoView({behavior:'smooth',block:'nearest'});
-
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-  const fd = new FormData();
-  fd.append('csrf_token', csrfToken);
-  fd.append('challenge', text);
-  fd.append('category', selectedCategory());
-  fd.append('attack', selectedAttack());
-  const ncVal = document.getElementById('nc-target')?.value?.trim();
-  if (ncVal) {
-    fd.append('nc_target', ncVal);
-  }
-  if (bountyVal) {
-    fd.append('bounty_url', bountyVal);
-  }
-  uploadedFiles.forEach(f => {
-    fd.append('challenge_files', f);
-  });
-  if (uploadedFiles.length > 0) {
-    fd.append('challenge_file', uploadedFiles[0]);
-  }
-
-  let jobId;
-  try {
-    const r = await fetch('/solve', {
-      method: 'POST',
-      headers: { 'X-CSRF-Token': csrfToken },
-      body: fd
-    });
-    const d = await r.json();
-    if (d.error) {
-      if (d.vulnerability) {
-        appendLog(`🛡️ [Blocked ${d.vulnerability}]: ${d.error}`, 't-err');
-      } else {
-        appendLog('Error: ' + d.error, 't-err');
-      }
-      setBusy(false);
-      return;
-    }
-    jobId = d.job_id;
-  } catch(e) { appendLog('Network error: ' + e.message, 't-err'); setBusy(false); return; }
-
-  const sse = new EventSource('/stream/' + jobId);
-  sse.onmessage = e => {
-    const msg = JSON.parse(e.data);
-    if (msg.type === 'ping') return;
-    if (msg.type === 'log') {
-      const step = guessStep(msg.message);
-      if (step) setStepActive(step);
-      appendLog(msg.message, logType(msg.message));
-    }
-    if (msg.type === 'result') {
-      sse.close();
-      if (lastStep) setStepDone(lastStep);
-      setStepDone('result');
-      const hasDecoded = Boolean(msg.decoded_result || msg.flag || (msg.stdout && msg.stdout.trim()));
-      pipelineSub.textContent = hasDecoded ? '✅ Decoded successfully!' : '⚠️ Solve failed';
-      showResult(msg);
-      setBusy(false);
-      // Remove unwanted/processed files from input column after execution
-      uploadedFiles = [];
-      renderFileList();
-      if (fileInput) fileInput.value = '';
-    }
-    if (msg.type === 'error') {
-      sse.close();
-      appendLog('Agent error: ' + msg.message, 't-err');
-      showFailed('Agent error: ' + msg.message);
-      setBusy(false);
-      // Remove unwanted/processed files from input column after execution
-      uploadedFiles = [];
-      renderFileList();
-      if (fileInput) fileInput.value = '';
-    }
-    if (msg.type === 'done') {
-      sse.close();
-      setBusy(false);
-      // Remove unwanted/processed files from input column after execution
-      uploadedFiles = [];
-      renderFileList();
-      if (fileInput) fileInput.value = '';
-    }
-  };
-  sse.onerror = () => {
-    sse.close();
-    appendLog('Stream disconnected.','t-err');
-    setBusy(false);
-    uploadedFiles = [];
-    renderFileList();
-    if (fileInput) fileInput.value = '';
-  };
-});
-
-/* ── Clear Input Column ───────────────────────────────────────────────────── */
-document.getElementById('btn-clear-input')?.addEventListener('click', () => {
-  ta.value = '';
-  cc.textContent = '0 chars';
-  const ncElem = document.getElementById('nc-target');
-  if (ncElem) ncElem.value = '';
-  uploadedFiles = [];
-  renderFileList();
-  if (fileInput) fileInput.value = '';
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-  fetch('/api/cleanup', {
-    method: 'POST',
-    headers: { 'X-CSRF-Token': csrfToken }
-  }).catch(()=>{});
-});
-
-/* ── Clear Output Column ──────────────────────────────────────────────────── */
-document.getElementById('btn-clear-output')?.addEventListener('click', () => {
-  terminal.innerHTML = `
-    <div class="idle-placeholder" id="idle-ph">
-      <div class="idle-icon">🧠</div>
-      <div class="idle-title">Agent Standby</div>
-      <div class="idle-sub">Logs and outputs cleared. Configure your challenge and hit Launch Agent to begin.</div>
-    </div>
-  `;
-  termStarted = false;
-  resultCard.style.display = 'none';
-  const allResultsWrap = document.getElementById('all-results-wrap');
-  if (allResultsWrap) {
-    allResultsWrap.style.display = 'none';
-    allResultsWrap.innerHTML = '';
-  }
-  const hashCard = document.getElementById('hash-card');
-  if (hashCard) hashCard.style.display = 'none';
-  const reportViewer = document.getElementById('report-viewer');
-  if (reportViewer) reportViewer.style.display = 'none';
-  ['s-classify','s-generate','s-execute','s-result'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('active','done');
-  });
-  const n1 = document.getElementById('s-classify')?.querySelector('.step-node'); if (n1) n1.textContent = '1';
-  const n2 = document.getElementById('s-generate')?.querySelector('.step-node'); if (n2) n2.textContent = '2';
-  const n3 = document.getElementById('s-execute')?.querySelector('.step-node'); if (n3) n3.textContent = '3';
-  const n4 = document.getElementById('s-result')?.querySelector('.step-node'); if (n4) n4.textContent = '4';
-  pipelineSub.textContent = 'Waiting for challenge…';
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-  fetch('/api/cleanup', {
-    method: 'POST',
-    headers: { 'X-CSRF-Token': csrfToken }
-  }).catch(()=>{});
-});
-
-/* ── Show result ──────────────────────────────────────────────────────────── */
-function showResult(msg) {
-  resultCard.style.display = 'block';
-  resultCard.scrollIntoView({behavior:'smooth', block:'nearest'});
-
-  const reveal = document.getElementById('flag-reveal');
-  const emoji  = document.getElementById('flag-emoji');
-  const text   = document.getElementById('flag-text');
-  const copyRow = document.getElementById('copy-row');
-  const copyBtn = document.getElementById('copy-btn');
-  const eyebrow = document.getElementById('flag-eyebrow');
-  const sumRow  = document.getElementById('summary-row');
-  const codeViewer = document.getElementById('code-viewer');
-  const exploitCode = document.getElementById('exploit-code');
-  const allResultsWrap = document.getElementById('all-results-wrap');
-
-  const inputVal = ta.value.trim();
-  let decoded = msg.decoded_result || msg.flag || (msg.stdout && msg.stdout.trim() ? msg.stdout.trim() : null);
-
-  // If the returned text is just echoing the user's input prompt, disregard it
-  if (decoded && inputVal && decoded.trim() === inputVal) {
-    decoded = null;
-  }
-
-  if (decoded) {
-    reveal.className = 'flag-reveal';
-    eyebrow.textContent = 'Decoded Output';
-    emoji.textContent = '✨';
-    text.className = 'flag-text';
-    text.textContent = decoded;
-    copyRow.style.display = 'flex';
-    copyBtn.innerHTML = '<span>📋</span> Copy Result';
-    copyBtn.onclick = () => {
-      navigator.clipboard.writeText(decoded);
-      copyBtn.innerHTML = '<span>✅</span> Copied!';
-      setTimeout(() => copyBtn.innerHTML = '<span>📋</span> Copy Result', 1800);
-    };
-    // summary pills
-    sumRow.innerHTML = '';
-    sumRow.style.display = 'flex';
-    if (selectedCategory() !== 'auto') sumRow.innerHTML += `<span class="sum-pill cat">🏷 ${selectedCategory()}</span>`;
-    if (selectedAttack()   !== 'auto') sumRow.innerHTML += `<span class="sum-pill atk">⚔️ ${selectedAttack()}</span>`;
-    if (msg.rsa_info && msg.rsa_info.attack) sumRow.innerHTML += `<span class="sum-pill atk" style="background:rgba(99,102,241,.15);color:var(--violet-ll)">🔑 ${esc(msg.rsa_info.attack)}</span>`;
-    if (msg.ecc_info && msg.ecc_info.attack) sumRow.innerHTML += `<span class="sum-pill atk" style="background:rgba(236,72,153,.15);color:#f472b6">📐 ${esc(msg.ecc_info.attack)}</span>`;
-    if (msg.symmetric_info && msg.symmetric_info.attack) sumRow.innerHTML += `<span class="sum-pill atk" style="background:rgba(14,165,233,.15);color:#38bdf8">🛡️ ${esc(msg.symmetric_info.attack)}</span>`;
-    if (msg.classical_info && msg.classical_info.best_cipher) sumRow.innerHTML += `<span class="sum-pill atk" style="background:rgba(16,185,129,.15);color:var(--emerald-l)">📜 ${esc(msg.classical_info.best_cipher)}</span>`;
-    sumRow.innerHTML += `<span class="sum-pill eng">🐍 Python</span>`;
-  } else {
-    showFailed('No decoded output found within retry limit.');
-  }
-
-  // Render candidate decoded results (filter out any that simply echo input)
-  const allCands = (msg.classical_info && (msg.classical_info.all_decoded_results || msg.classical_info.ranked_candidates)) || [];
-  const candidates = allCands.filter(c => c && c.decrypted && c.decrypted.trim() !== inputVal);
-  if (candidates && candidates.length > 0) {
-    allResultsWrap.style.display = 'block';
-    let html = `<div class="all-results-title"><span>📚</span> All Decoded Candidates &amp; Permutations (${candidates.length})</div><div class="candidate-list">`;
-    candidates.forEach((c, idx) => {
-      const isTop = (idx === 0);
-      const cipherTitle = c.cipher || 'Candidate';
-      const keyStr = c.key ? `Key: ${c.key}` : '';
-      const scoreStr = (c.score !== undefined && c.score !== null) ? Number(c.score).toFixed(2) : '';
-      const decText = c.decrypted || '';
-      html += `
-        <div class="candidate-item ${isTop ? 'top' : ''}">
-          <div class="candidate-head">
-            <div class="candidate-cipher">
-              ${isTop ? '🏆 ' : ''}${esc(cipherTitle)}
-              ${keyStr ? `<span class="candidate-key">${esc(keyStr)}</span>` : ''}
-            </div>
-            ${scoreStr ? `<div class="candidate-score">Score: ${esc(scoreStr)}</div>` : ''}
-          </div>
-          <div class="candidate-body" id="cand-body-${idx}">${esc(decText)}</div>
-          <div class="candidate-actions">
-            <button class="candidate-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('cand-body-${idx}').textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1400)})">
-              Copy
-            </button>
-          </div>
-        </div>
-      `;
-    });
-    html += `</div>`;
-    allResultsWrap.innerHTML = html;
-  } else {
-    allResultsWrap.style.display = 'none';
-    allResultsWrap.innerHTML = '';
-  }
-
-  if (msg.code && msg.code.trim()) {
-    exploitCode.textContent = msg.code;
-    Prism.highlightElement(exploitCode);
-    codeViewer.style.display = 'block';
-    document.getElementById('code-copy').onclick = () => {
-      navigator.clipboard.writeText(msg.code);
-      document.getElementById('code-copy').textContent = 'Copied!';
-      setTimeout(() => document.getElementById('code-copy').textContent = 'Copy code', 1800);
-    };
-  } else {
-    codeViewer.style.display = 'none';
-  }
-
-  // ── 10-Point CTF Solution Report ─────────────────────────────────────────
-  const reportViewer = document.getElementById('report-viewer');
-  const reportText = document.getElementById('report-text');
-  if (reportViewer && reportText && msg.solution_report && msg.solution_report.trim()) {
-    reportText.textContent = msg.solution_report;
-    reportViewer.style.display = 'block';
-    const repCopyBtn = document.getElementById('report-copy');
-    if (repCopyBtn) {
-      repCopyBtn.onclick = () => {
-        navigator.clipboard.writeText(msg.solution_report);
-        repCopyBtn.textContent = 'Copied!';
-        setTimeout(() => repCopyBtn.textContent = 'Copy Report', 1800);
-      };
-    }
-    const writeupBtn = document.getElementById('writeup-export-btn');
-    if (writeupBtn) {
-      writeupBtn.onclick = async () => {
-        writeupBtn.textContent = 'Exporting…';
-        try {
-          const res = await fetch('/api/export_writeup', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({report: msg.solution_report, title: selectedCategory() || 'CTF Challenge'})
-          });
-          const d = await res.json();
-          if (d.status === 'ok') {
-            writeupBtn.textContent = 'Saved writeup.md!';
-            setTimeout(() => writeupBtn.textContent = 'Export Writeup (.md)', 2200);
-          } else {
-            writeupBtn.textContent = 'Export Failed';
-          }
-        } catch(e) {
-          writeupBtn.textContent = 'Error';
-        }
-      };
-    }
-    const pocBtn = document.getElementById('poc-export-btn');
-    if (pocBtn) {
-      pocBtn.onclick = async () => {
-        pocBtn.textContent = 'Exporting…';
-        try {
-          const res = await fetch('/api/export_poc', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-              code: msg.code || '',
-              parameters: msg.extracted_parameters || {},
-              flag: msg.decoded_result || msg.flag || '',
-              category: selectedCategory() || 'CTF Challenge',
-              vulnerability: msg.solution_report ? (msg.solution_report.split('\n')[2] || 'Exploit') : 'Exploit'
-            })
-          });
-          const d = await res.json();
-          if (d.status === 'ok') {
-            pocBtn.textContent = 'Saved poc.py!';
-            setTimeout(() => pocBtn.textContent = 'Export Standalone PoC (.py)', 2200);
-          } else {
-            pocBtn.textContent = 'Export Failed';
-          }
-        } catch(e) {
-          pocBtn.textContent = 'Error';
-        }
-      };
-    }
-  } else if (reportViewer) {
-    reportViewer.style.display = 'none';
-  }
-
-  // ── Hash / Encoding Analysis Card ───────────────────────────────────────
-  if (msg.hash_info) showHashCard(msg.hash_info);
-
-  // ── Bug Bounty Target Audit Card ─────────────────────────────────────────
-  if (msg.bug_bounty_info && msg.bug_bounty_info.result) showBountyCard(msg.bug_bounty_info.result);
-}
-
-function showFailed(msg) {
-  resultCard.style.display = 'block';
-  const reveal = document.getElementById('flag-reveal');
-  reveal.className = 'flag-reveal failed';
-  document.getElementById('flag-eyebrow').textContent = 'Result';
-  document.getElementById('flag-emoji').textContent = '❌';
-  const t = document.getElementById('flag-text');
-  t.className = 'flag-text failed-text';
-  t.textContent = msg || 'Failed to produce decoded output.';
-  document.getElementById('copy-row').style.display = 'none';
-  document.getElementById('summary-row').style.display = 'none';
-  const allResultsWrap = document.getElementById('all-results-wrap');
-  if (allResultsWrap) { allResultsWrap.style.display = 'none'; allResultsWrap.innerHTML = ''; }
-  const codeViewer = document.getElementById('code-viewer');
-  if (codeViewer) codeViewer.style.display = 'none';
-  const reportViewer = document.getElementById('report-viewer');
-  if (reportViewer) reportViewer.style.display = 'none';
-}
-
-/* ── Hash / Encoding Analysis Card renderer ───────────────────────────────── */
-function showHashCard(hi) {
-  const card   = document.getElementById('hash-card');
-  const inner  = document.getElementById('hash-card-inner');
-  const sub    = document.getElementById('hash-card-sub');
-  const dblBadge = document.getElementById('hash-double-badge-top');
-
-  if (!hi || (!hi.summary && !(hi.layers && hi.layers.length))) return;
-
-  card.style.display = 'block';
-  card.scrollIntoView({behavior:'smooth', block:'nearest'});
-
-  // Double-encoded badge
-  if (hi.is_double_encoded) {
-    dblBadge.style.display = 'block';
-    sub.textContent = 'Double encoding detected!';
-  } else {
-    dblBadge.style.display = 'none';
-    sub.textContent = `${hi.total_layers || 0} layer(s) analysed`;
-  }
-
-  let html = '';
-
-  // Summary banner
-  if (hi.summary) {
-    html += `<div class="hash-summary-banner">
-      🔎 ${esc(hi.summary)}
-      ${hi.is_double_encoded ? '<span class="hash-double-badge">⚠️ Double Encoded</span>' : ''}
-    </div>`;
-  }
-
-  // Layers
-  if (hi.layers && hi.layers.length) {
-    html += `<div class="hash-layers-wrap">`;
-    for (const layer of hi.layers) {
-      const isHash   = layer.is_hash;
-      const algos    = layer.hash_algos || [];
-      const decoded  = layer.decoded || '';
-      const enc      = layer.encoding || layer.type || '';
-      const conf     = layer.confidence || '';
-
-      html += `<div class="hash-layer">
-        <div class="hash-layer-head">
-          <span class="hash-layer-num">Layer ${layer.layer}</span>
-          <span class="hash-layer-enc">${esc(enc)}</span>
-          ${isHash ? '<span class="hash-is-hash-badge">🔒 Hash</span>' : ''}
-          <span class="hash-layer-conf">${esc(conf)}</span>
-        </div>
-        <div class="hash-layer-body">`;
-
-      if (isHash && algos.length) {
-        html += `<div class="hash-decoded-label">Possible Hash Algorithms</div>
-          <div class="hash-algos-row">
-            ${algos.map(a => `<span class="hash-algo-chip">${esc(a)}</span>`).join('')}
-          </div>
-          <div class="hash-decoded-val is-hash" style="margin-top:8px">
-            🔒 Hash is non-reversible — use hash cracking / rainbow table in the generated exploit.
-          </div>`;
-      } else if (decoded) {
-        html += `<div class="hash-decoded-label">Decoded Value</div>
-          <div class="hash-decoded-val">${esc(decoded)}</div>`;
-      } else {
-        html += `<div class="hash-decoded-val is-hash">No decoded output (plaintext or unknown format)</div>`;
-      }
-
-      html += `</div></div>`; // layer-body, layer
-    }
-    html += `</div>`; // layers-wrap
-  }
-
-  // Final decoded output
-  if (hi.final_decoded && hi.total_layers > 1) {
-    html += `<div class="hash-final-wrap">
-      <div class="hash-final-label">✅ Final Decoded Output</div>
-      <div class="hash-final-val" id="hash-final-val">${esc(hi.final_decoded)}</div>
-      <button class="hash-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('hash-final-val').textContent).then(()=>{this.textContent='✅ Copied!';setTimeout(()=>this.textContent='📋 Copy Decoded',1600)})">
-        📋 Copy Decoded
-      </button>
-    </div>`;
-  } else if (hi.final_decoded && hi.total_layers === 1) {
-    const layer0 = (hi.layers || [])[0] || {};
-    if (!layer0.is_hash) {
-      html += `<div class="hash-final-wrap">
-        <div class="hash-final-label">✅ Decoded Output</div>
-        <div class="hash-final-val" id="hash-final-val">${esc(hi.final_decoded)}</div>
-        <button class="hash-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('hash-final-val').textContent).then(()=>{this.textContent='✅ Copied!';setTimeout(()=>this.textContent='📋 Copy Decoded',1600)})">
-          📋 Copy Decoded
-        </button>
-      </div>`;
-    }
-  }
-
-  // Extracted substrings
-  if (hi.substrings && hi.substrings.length) {
-    html += `<div class="hash-substr-wrap">
-      <div class="hash-substr-label">🔍 Extracted Encoded Substrings (${hi.substrings.length})</div>`;
-    for (const sub of hi.substrings) {
-      html += `<div class="hash-substr-item">
-        <div class="hash-substr-orig">Input  [${esc(sub.encoding)}]: ${esc((sub.original||'').slice(0,80))}${(sub.original||'').length>80?'…':''}</div>
-        <div class="hash-substr-dec">→ ${esc((sub.final_decoded||sub.summary||'').slice(0,100))}${(sub.final_decoded||'').length>100?'…':''}</div>
-        ${sub.is_double_encoded ? '<div style="color:var(--amber);font-size:10px;margin-top:3px;">⚠️ Double encoded substring</div>' : ''}
-      </div>`;
-    }
-    html += `</div>`;
-  }
-
-  inner.innerHTML = html;
-}
-
-/* ── Bug Bounty Target Audit Card renderer ─────────────────────────────────── */
-function showBountyCard(data) {
-  const card = document.getElementById('bounty-card');
-  const inner = document.getElementById('bounty-card-inner');
-  const sub = document.getElementById('bounty-card-sub');
-  const gradeBadge = document.getElementById('bounty-grade-badge');
-  const repBtn = document.getElementById('bounty-report-btn');
-
-  if (!data) return;
-  card.style.display = 'block';
-  card.scrollIntoView({behavior:'smooth', block:'nearest'});
-
-  // Grade color
-  const grade = data.grade || '?';
-  gradeBadge.textContent = 'Grade: ' + grade;
-  if (grade === 'A') {
-    gradeBadge.style.background = 'rgba(16,185,129,.2)';
-    gradeBadge.style.color = '#6ee7b7';
-    gradeBadge.style.borderColor = 'rgba(16,185,129,.4)';
-  } else if (grade === 'B') {
-    gradeBadge.style.background = 'rgba(6,182,212,.2)';
-    gradeBadge.style.color = '#67e8f9';
-    gradeBadge.style.borderColor = 'rgba(6,182,212,.4)';
-  } else if (grade === 'C') {
-    gradeBadge.style.background = 'rgba(234,179,8,.2)';
-    gradeBadge.style.color = '#fde047';
-    gradeBadge.style.borderColor = 'rgba(234,179,8,.4)';
-  } else {
-    gradeBadge.style.background = 'rgba(239,68,68,.2)';
-    gradeBadge.style.color = '#fca5a5';
-    gradeBadge.style.borderColor = 'rgba(239,68,68,.4)';
-  }
-
-  const fCount = data.findings_count || (data.findings ? data.findings.length : 0);
-  sub.textContent = `${data.url || 'Target'} · ${fCount} security finding(s)`;
-
-  if (data.bug_bounty_report) {
-    repBtn.style.display = 'inline-block';
-    repBtn.onclick = () => {
-      const reportViewer = document.getElementById('report-viewer');
-      const reportText = document.getElementById('report-text');
-      if (reportViewer && reportText) {
-        reportText.textContent = data.bug_bounty_report;
-        reportViewer.style.display = 'block';
-        reportViewer.scrollIntoView({behavior:'smooth', block:'nearest'});
-      }
-    };
-  } else {
-    repBtn.style.display = 'none';
-  }
-
-  let html = `
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;">
-      <span class="sum-pill" style="border:1px solid rgba(148,163,184,.2);background:rgba(255,255,255,.04);color:var(--text-1);">
-        Target: <b style="font-family:'JetBrains Mono',monospace;">${esc(data.url || '')}</b>
-      </span>
-      <span class="sum-pill" style="border:1px solid rgba(148,163,184,.2);background:rgba(255,255,255,.04);color:var(--text-2);">
-        Status: <b>${data.status_code || 'N/A'}</b>
-      </span>
-      <span class="sum-pill" style="${data.scope_gate?.allowed ? 'border:1px solid rgba(16,185,129,.3);color:#6ee7b7;background:rgba(16,185,129,.08);' : 'border:1px solid rgba(239,68,68,.3);color:#fca5a5;background:rgba(239,68,68,.08);'}">
-        ${data.scope_gate?.allowed ? '✅ Scope Confirmed' : '⚠️ Scope Unverified'}
-      </span>
-      ${data.tls_info?.tls_version ? `<span class="sum-pill" style="border:1px solid rgba(6,182,212,.3);color:#67e8f9;background:rgba(6,182,212,.08);">TLS: ${esc(data.tls_info.tls_version)}</span>` : ''}
-    </div>
-  `;
-
-  // Severity pills summary
-  const sm = data.severity_summary || {};
-  html += `
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">
-      <span class="bounty-sev-badge bounty-sev-CRITICAL">Critical: ${sm.CRITICAL || 0}</span>
-      <span class="bounty-sev-badge bounty-sev-HIGH">High: ${sm.HIGH || 0}</span>
-      <span class="bounty-sev-badge bounty-sev-MEDIUM">Medium: ${sm.MEDIUM || 0}</span>
-      <span class="bounty-sev-badge bounty-sev-LOW">Low: ${sm.LOW || 0}</span>
-      <span class="bounty-sev-badge bounty-sev-INFO">Info: ${sm.INFO || 0}</span>
-    </div>
-  `;
-
-  // Findings list
-  const findings = data.findings || [];
-  if (findings.length === 0) {
-    html += `<div style="color:var(--emerald);font-size:13px;padding:12px;background:rgba(16,185,129,.05);border-radius:var(--radius-sm);border:1px solid rgba(16,185,129,.2);">
-      ✅ No immediate cryptographic or transport security vulnerabilities detected on endpoint.
-    </div>`;
-  } else {
-    findings.forEach((f) => {
-      const sev = (f.severity || 'LOW').toUpperCase();
-      html += `
-        <div class="bounty-finding-item">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="bounty-sev-badge bounty-sev-${sev}">${sev}</span>
-              <span style="font-weight:700;font-size:13px;color:var(--text-1);">${esc(f.title || '')}</span>
-            </div>
-            ${f.cwe ? `<span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);">${esc(f.cwe)}</span>` : ''}
-          </div>
-          <div style="font-size:12px;color:var(--text-2);line-height:1.5;">${esc(f.description || '')}</div>
-          ${f.poc_token ? `<div style="margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan-l);background:rgba(0,0,0,.3);padding:4px 8px;border-radius:4px;word-break:break-all;">PoC Token: ${esc(f.poc_token)}</div>` : ''}
-          ${f.secret ? `<div style="margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--emerald);background:rgba(0,0,0,.3);padding:4px 8px;border-radius:4px;">Cracked Secret: <b>${esc(f.secret)}</b></div>` : ''}
-        </div>
-      `;
-    });
-  }
-
-  inner.innerHTML = html;
-}
-
-// ── Instant Bug Bounty URL Audit button listener ───────────────────────────
-document.getElementById('btn-audit-bounty')?.addEventListener('click', async () => {
-  const url = document.getElementById('bounty-url')?.value?.trim();
-  if (!url) {
-    const input = document.getElementById('bounty-url');
-    input.focus();
-    input.style.borderColor = 'rgba(244,63,94,.8)';
-    setTimeout(() => input.style.borderColor = '', 2000);
-    return;
-  }
-  const prog = document.getElementById('bounty-program')?.value?.trim() || '';
-  const scope = document.getElementById('bounty-scope')?.value?.trim() || '';
-  const btn = document.getElementById('btn-audit-bounty');
-  const oldText = btn.textContent;
-  btn.textContent = 'Auditing…';
-  btn.disabled = true;
-
-  try {
-    const res = await fetch('/api/bug_bounty/audit_url', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({url: url, program_name: prog, in_scope_line: scope})
-    });
-    const d = await res.json();
-    if (d.error) {
-      alert('Audit Error: ' + d.error);
-    } else {
-      showBountyCard(d);
-    }
-  } catch(e) {
-    alert('Request failed: ' + e.message);
-  } finally {
-    btn.textContent = oldText;
-    btn.disabled = false;
-  }
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   INTERACTIVE CRYPTOGRAPHIC PLAYGROUND & LIVE LAB SCRIPTS
-══════════════════════════════════════════════════════════════════════════ */
-
-// Tab switcher
-document.querySelectorAll('.pg-tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.pg-tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    const targetId = 'tab-' + tab.dataset.tab;
-    document.querySelectorAll('.pg-content').forEach(c => c.style.display = 'none');
-    const targetEl = document.getElementById(targetId);
-    if (targetEl) targetEl.style.display = 'block';
-  });
-});
-
-// Helper: base64url encode/decode
-function b64urlEnc(str) {
-  return btoa(unescape(encodeURIComponent(str))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-}
-function b64urlDec(str) {
-  str = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (str.length % 4) str += '=';
-  return decodeURIComponent(escape(atob(str)));
-}
-
-// 1. JWT Forge Lab
-document.getElementById('btn-forge-none')?.addEventListener('click', () => {
-  const input = document.getElementById('pg-jwt-input').value.trim();
-  const outWrap = document.getElementById('pg-jwt-output-wrap');
-  const outEl = document.getElementById('pg-jwt-output');
-  if (!input) { alert('Please enter a JWT token.'); return; }
-  const parts = input.split('.');
-  if (parts.length < 2) { alert('Invalid JWT structure.'); return; }
-  try {
-    const payloadJson = b64urlDec(parts[1]);
-    const forgedHeader = b64urlEnc(JSON.stringify({alg: 'none', typ: 'JWT'}));
-    const forgedPayload = b64urlEnc(payloadJson);
-    const forgedToken = `${forgedHeader}.${forgedPayload}.`;
-    outWrap.style.display = 'block';
-    outEl.textContent = `[+] FORGED alg:none TOKEN (Unsigned):\n${forgedToken}\n\n[Payload]:\n${payloadJson}`;
-  } catch(e) {
-    alert('JWT decode error: ' + e.message);
-  }
-});
-
-document.getElementById('btn-forge-confusion')?.addEventListener('click', async () => {
-  const input = document.getElementById('pg-jwt-input').value.trim();
-  const outWrap = document.getElementById('pg-jwt-output-wrap');
-  const outEl = document.getElementById('pg-jwt-output');
-  if (!input) { alert('Please enter a JWT token.'); return; }
-  try {
-    const res = await fetch('/api/bug_bounty/jwt_audit', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({token: input})
-    });
-    const d = await res.json();
-    outWrap.style.display = 'block';
-    let text = `[+] JWT Cryptographic Audit Findings (${d.findings_count || 0}):\n`;
-    (d.findings || []).forEach(f => {
-      text += `\n• [${f.severity}] ${f.title}\n  ${f.description}\n`;
-      if (f.poc_token) text += `  PoC Token: ${f.poc_token}\n`;
-      if (f.secret) text += `  Cracked Secret: "${f.secret}"\n`;
-    });
-    outEl.textContent = text;
-  } catch(e) {
-    alert('Audit failed: ' + e.message);
-  }
-});
-
-document.getElementById('btn-crack-jwt-secret')?.addEventListener('click', async () => {
-  document.getElementById('btn-forge-confusion')?.click();
-});
-
-// 2. LLL Reducer Lab
-document.getElementById('btn-run-lll')?.addEventListener('click', async () => {
-  const input = document.getElementById('pg-lll-input').value.trim();
-  const outWrap = document.getElementById('pg-lll-output-wrap');
-  const outEl = document.getElementById('pg-lll-output');
-  if (!input) { alert('Please enter basis vectors or knapsack weights.'); return; }
-  try {
-    const res = await fetch('/api/lattice', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({text: input})
-    });
-    const d = await res.json();
-    outWrap.style.display = 'block';
-    outEl.textContent = JSON.stringify(d, null, 2);
-  } catch(e) {
-    alert('LLL Reduction failed: ' + e.message);
-  }
-});
-
-// 3. MT19937 Untwister Lab
-document.getElementById('btn-run-untwist')?.addEventListener('click', async () => {
-  const input = document.getElementById('pg-mt-input').value.trim();
-  const outWrap = document.getElementById('pg-mt-output-wrap');
-  const outEl = document.getElementById('pg-mt-output');
-  if (!input) { alert('Please enter consecutive 32-bit PRNG integers.'); return; }
-  try {
-    const res = await fetch('/api/prng', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({text: 'outputs = [' + input + ']'})
-    });
-    const d = await res.json();
-    outWrap.style.display = 'block';
-    outEl.textContent = JSON.stringify(d, null, 2);
-  } catch(e) {
-    alert('PRNG analysis failed: ' + e.message);
-  }
-});
-
-// 4. OAuth & SAML Auditor Lab
-document.getElementById('btn-run-oauth-audit')?.addEventListener('click', async () => {
-  const input = document.getElementById('pg-oauth-input').value.trim();
-  const outWrap = document.getElementById('pg-oauth-output-wrap');
-  const outEl = document.getElementById('pg-oauth-output');
-  if (!input) { alert('Please enter an OAuth authorization URL or SAML XML response.'); return; }
-  try {
-    const res = await fetch('/api/federated_audit', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({target: input})
-    });
-    const d = await res.json();
-    outWrap.style.display = 'block';
-    const inner = d.result || {};
-    let html = `<div style="font-weight:700;color:var(--text-1);margin-bottom:8px;">Protocol: ${inner.protocol || d.audit_type || 'Unknown'} · Findings: ${inner.findings_count || 0}</div>`;
-    (inner.findings || []).forEach(f => {
-      const sev = (f.severity || 'LOW').toUpperCase();
-      html += `
-        <div class="bounty-finding-item">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-            <span class="bounty-sev-badge bounty-sev-${sev}">${sev}</span>
-            <span style="font-weight:700;color:var(--text-1);font-size:12.5px;">${esc(f.title)}</span>
-            ${f.cwe ? `<span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);margin-left:auto;">${esc(f.cwe)}</span>` : ''}
-          </div>
-          <div style="font-size:11.5px;color:var(--text-2);">${esc(f.description)}</div>
-        </div>
-      `;
-    });
-    outEl.innerHTML = html;
-  } catch(e) {
-    alert('Federated audit failed: ' + e.message);
-  }
-});
-
-// 5. CTF Batch Runner Lab
-document.getElementById('btn-run-batch')?.addEventListener('click', async () => {
-  const input = document.getElementById('pg-batch-input').value.trim();
-  const outWrap = document.getElementById('pg-batch-output-wrap');
-  const outEl = document.getElementById('pg-batch-output');
-  if (!input) { alert('Please enter challenges as JSON list.'); return; }
-  let challenges;
-  try {
-    challenges = JSON.parse(input);
-  } catch(e) {
-    alert('Invalid JSON. Expected: [{"name": "Chall1", "text": "..."}]');
-    return;
-  }
-  const btn = document.getElementById('btn-run-batch');
-  const oldText = btn.textContent;
-  btn.textContent = 'Solving in Parallel…';
-  btn.disabled = true;
-  try {
-    const res = await fetch('/api/batch_solve', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({challenges: challenges, max_workers: 4})
-    });
-    const d = await res.json();
-    outWrap.style.display = 'block';
-    let html = `
-      <div style="display:flex;gap:12px;margin-bottom:12px;font-size:12.5px;">
-        <span class="sum-pill" style="border:1px solid rgba(16,185,129,.3);color:#6ee7b7;background:rgba(16,185,129,.1);">
-          Solved: <b>${d.solved_count} / ${d.total_challenges}</b>
-        </span>
-        <span class="sum-pill" style="border:1px solid rgba(148,163,184,.2);color:var(--text-1);background:rgba(255,255,255,.05);">
-          Time: <b>${d.duration_seconds}s</b>
-        </span>
-      </div>
-      <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text-1);background:rgba(0,0,0,.3);border-radius:var(--radius-sm);overflow:hidden;">
-        <thead>
-          <tr style="background:rgba(255,255,255,.05);border-bottom:1px solid rgba(148,163,184,.15);text-align:left;">
-            <th style="padding:8px 12px;">Status</th>
-            <th style="padding:8px 12px;">Challenge</th>
-            <th style="padding:8px 12px;">Category / Exploit</th>
-            <th style="padding:8px 12px;">Recovered Flag</th>
-            <th style="padding:8px 12px;">Time</th>
-          </tr>
-        </thead>
-        <tbody>
-    `;
-    (d.triage_leaderboard || []).forEach(item => {
-      const isSolved = item.status === 'SOLVED';
-      const statusColor = isSolved ? '#6ee7b7' : (item.status === 'VULNERABLE' ? '#fde047' : '#94a3b8');
-      html += `
-        <tr style="border-bottom:1px solid rgba(148,163,184,.07);">
-          <td style="padding:8px 12px;font-weight:700;color:${statusColor};">${esc(item.status)}</td>
-          <td style="padding:8px 12px;font-weight:600;">${esc(item.name)}</td>
-          <td style="padding:8px 12px;color:var(--text-2);">${esc(item.category)} · ${esc(item.vulnerability)}</td>
-          <td style="padding:8px 12px;font-family:'JetBrains Mono',monospace;color:${isSolved ? 'var(--cyan-l)' : 'var(--text-3)'};">${esc(item.flag || '—')}</td>
-          <td style="padding:8px 12px;color:var(--text-3);">${item.latency_ms}ms</td>
-        </tr>
-      `;
-    });
-    html += `</tbody></table>`;
-    outEl.innerHTML = html;
-  } catch(e) {
-    alert('Batch run error: ' + e.message);
-  } finally {
-    btn.textContent = oldText;
-    btn.disabled = false;
-  }
-});
-
-</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
+<script src="/static/js/workstation.js"></script>
 </body>
 </html>

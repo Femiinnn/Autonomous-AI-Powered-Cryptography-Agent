@@ -6,7 +6,7 @@ import threading
 import re
 import secrets
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify, Response, stream_with_context, make_response
+from flask import Flask, render_template, request, jsonify, Response, stream_with_context, make_response, g
 from werkzeug.utils import secure_filename
 from upload_security import (
     UploadSecurityManager,
@@ -27,8 +27,98 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB max payload size (D
 # Centralized 16-point defense-in-depth upload security manager
 upload_sec = UploadSecurityManager(app.config['UPLOAD_FOLDER'])
 
-# In-memory job store: job_id -> Queue
+# In-memory job store & live telemetry: job_id -> Queue
 _job_queues: dict[str, queue.Queue] = {}
+_telemetry_lock = threading.Lock()
+_active_jobs: dict[str, dict] = {}
+_operation_history: list[dict] = []
+_recent_logs: list[dict] = []
+_APP_START_TIME = time.time()
+
+
+def _record_log(message: str, level: str = 'info', source: str = 'system'):
+    entry = {
+        'timestamp': time.strftime('%H:%M:%S'),
+        'iso_time': time.strftime('%Y-%m-%dT%H:%M:%S'),
+        'level': level,
+        'source': source,
+        'message': str(message)[:500],
+    }
+    with _telemetry_lock:
+        _recent_logs.append(entry)
+        if len(_recent_logs) > 250:
+            del _recent_logs[:len(_recent_logs) - 250]
+
+
+def _record_operation(op_id: str, name: str, endpoint: str, status: str, duration_s: float, summary: str = ''):
+    entry = {
+        'id': op_id,
+        'name': name,
+        'endpoint': endpoint,
+        'status': status,
+        'duration_s': round(float(duration_s), 3),
+        'timestamp': time.strftime('%H:%M:%S'),
+        'iso_time': time.strftime('%Y-%m-%dT%H:%M:%S'),
+        'summary': str(summary)[:220],
+    }
+    with _telemetry_lock:
+        _operation_history.insert(0, entry)
+        if len(_operation_history) > 100:
+            del _operation_history[100:]
+
+
+def _get_system_resources() -> dict:
+    mem_used_pct = None
+    mem_total_mb = None
+    mem_avail_mb = None
+    cpu_count = os.cpu_count() or 1
+    try:
+        if os.name == 'nt':
+            import ctypes
+
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ('dwLength', ctypes.c_ulong),
+                    ('dwMemoryLoad', ctypes.c_ulong),
+                    ('ullTotalPhys', ctypes.c_ulonglong),
+                    ('ullAvailPhys', ctypes.c_ulonglong),
+                    ('ullTotalPageFile', ctypes.c_ulonglong),
+                    ('ullAvailPageFile', ctypes.c_ulonglong),
+                    ('ullTotalVirtual', ctypes.c_ulonglong),
+                    ('ullAvailVirtual', ctypes.c_ulonglong),
+                    ('ullAvailExtendedVirtual', ctypes.c_ulonglong),
+                ]
+
+            stat = MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                mem_used_pct = int(stat.dwMemoryLoad)
+                mem_total_mb = round(stat.ullTotalPhys / (1024 * 1024))
+                mem_avail_mb = round(stat.ullAvailPhys / (1024 * 1024))
+        elif hasattr(os, 'sysconf'):
+            pages = os.sysconf('SC_PHYS_PAGES')
+            avail = os.sysconf('SC_AVPHYS_PAGES')
+            pgsz = os.sysconf('SC_PAGE_SIZE')
+            if pages > 0 and pgsz > 0:
+                mem_total_mb = round((pages * pgsz) / (1024 * 1024))
+                mem_avail_mb = round((avail * pgsz) / (1024 * 1024))
+                mem_used_pct = round(((pages - avail) / pages) * 100)
+    except Exception:
+        pass
+
+    return {
+        'cpu_cores': cpu_count,
+        'active_threads': threading.active_count(),
+        'memory_used_percent': mem_used_pct,
+        'memory_total_mb': mem_total_mb,
+        'memory_available_mb': mem_avail_mb,
+        'uptime_seconds': round(time.time() - _APP_START_TIME, 1),
+    }
+
+
+@app.before_request
+def _track_req_start():
+    g._req_start = time.perf_counter()
 
 
 # ── 13. Security Headers Middleware (Stored XSS, Sniffing, Frame Injection) ───
@@ -39,10 +129,24 @@ def add_security_headers(response):
     response.headers['X-XSS-Protection'] = '1; mode=block'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     response.headers['Content-Security-Policy'] = (
-        "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; "
+        "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
         "img-src 'self' data: blob:; "
         "object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
     )
+    path = request.path or ''
+    if path.startswith('/api/') and path not in ('/api/telemetry', '/api/models'):
+        elapsed = time.perf_counter() - getattr(g, '_req_start', time.perf_counter())
+        status = 'completed' if response.status_code < 400 else 'failed'
+        tool_name = path.replace('/api/', '').replace('/', ' · ').replace('_', ' ').title()
+        _record_operation(
+            op_id=f"api_{int(time.time() * 1000)}_{secrets.token_hex(2)}",
+            name=tool_name,
+            endpoint=path,
+            status=status,
+            duration_s=elapsed,
+            summary=f"HTTP {response.status_code} ({elapsed:.2f}s)",
+        )
+        _record_log(f"{tool_name} ({path}) finished with HTTP {response.status_code} in {elapsed:.2f}s", 'ok' if status == 'completed' else 'err', 'api')
     return response
 
 
@@ -210,6 +314,19 @@ def solve():
     # ── Spawn background agent thread ─────────────────────────────────────────
     q: queue.Queue = queue.Queue()
     _job_queues[job_id] = q
+    job_started_perf = time.perf_counter()
+    job_started_ts = time.strftime('%H:%M:%S')
+    with _telemetry_lock:
+        _active_jobs[job_id] = {
+            'job_id': job_id,
+            'category': category or 'auto',
+            'attack': attack or 'auto',
+            'started_at': job_started_ts,
+            'status': 'running',
+            'phase': 'Initializing',
+            'files_count': len(uploaded_metas),
+        }
+    _record_log(f"Started investigation job {job_id} (category={category}, attack={attack})", 'step', 'agent')
 
     def run_agent():
         import sys
@@ -218,7 +335,11 @@ def solve():
             def write(self, text):
                 stripped = text.strip()
                 if stripped:
-                    q.put({'type': 'log', 'message': stripped})
+                    _record_log(stripped, 'info', 'agent')
+                    with _telemetry_lock:
+                        if job_id in _active_jobs:
+                            _active_jobs[job_id]['phase'] = stripped[:90]
+                    q.put({'type': 'log', 'message': stripped, 'timestamp': time.strftime('%H:%M:%S')})
             def flush(self):
                 pass
 
@@ -227,6 +348,7 @@ def solve():
         try:
             from agent import crypto_solver_agent
             result = crypto_solver_agent.invoke({'challenge': full_challenge, 'job_id': job_id})
+            elapsed_s = round(time.perf_counter() - job_started_perf, 2)
             flag = result.get('captured_flag')
             code = result.get('generated_code', '')
             stdout_out = result.get('execution_stdout', '')
@@ -380,8 +502,28 @@ def solve():
                 'bug_bounty_info': bug_bounty_info,
                 'solution_report': result.get('solution_report', ''),
                 'ranked_hypotheses': result.get('ranked_hypotheses', []),
-                'extracted_parameters': result.get('extracted_parameters', {})
+                'extracted_parameters': result.get('extracted_parameters', {}),
+                'execution_time_seconds': elapsed_s,
+                'started_at': job_started_ts,
+                'completed_at': time.strftime('%H:%M:%S'),
+                'job_id': job_id,
+                'category': category,
+                'attack': attack,
             })
+
+            _record_operation(
+                op_id=job_id,
+                name=f"LangGraph Investigation ({category or 'auto'})",
+                endpoint='/solve',
+                status='completed' if decoded_result else 'completed_no_flag',
+                duration_s=elapsed_s,
+                summary=f"Attack={ra.get('attack') or ea.get('attack') or sa.get('attack') or attack} | Result={'Recovered' if decoded_result else 'No decoded flag'}",
+            )
+            _record_log(
+                f"Investigation {job_id} finished in {elapsed_s}s ({'decoded output verified' if decoded_result else 'no decoded flag'})",
+                'ok' if decoded_result else 'warn',
+                'agent',
+            )
 
             # Save clean final outputs to outputs/
             try:
@@ -397,9 +539,21 @@ def solve():
             except Exception:
                 pass
         except Exception as exc:
+            elapsed_s = round(time.perf_counter() - job_started_perf, 2)
+            _record_operation(
+                op_id=job_id,
+                name=f"LangGraph Investigation ({category or 'auto'})",
+                endpoint='/solve',
+                status='failed',
+                duration_s=elapsed_s,
+                summary=str(exc)[:180],
+            )
+            _record_log(f"Investigation {job_id} failed after {elapsed_s}s: {exc}", 'err', 'agent')
             q.put({'type': 'error', 'message': str(exc)})
         finally:
             sys.stdout = old_stdout
+            with _telemetry_lock:
+                _active_jobs.pop(job_id, None)
             q.put({'type': 'done'})
             # ── Automatic cleanup: securely purge isolated job directory from inputs/
             upload_sec.cleanup_job(job_id)
@@ -946,6 +1100,42 @@ def api_federated_audit():
         return jsonify(res)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/telemetry', methods=['GET'])
+def api_telemetry():
+    """Return live execution monitoring metrics, active tasks, operation history, logs, and sandbox status."""
+    sandbox_info = {'docker': False, 'wsl_sage': False, 'fallback': 'native/sagecell'}
+    try:
+        from sandbox import DockerCryptoSandbox
+        sb = DockerCryptoSandbox()
+        sandbox_info = {
+            'docker': bool(sb.has_docker),
+            'wsl_sage': bool(sb.check_wsl_sage()),
+            'fallback': 'docker' if sb.has_docker else ('wsl-sage' if sb.check_wsl_sage() else 'native-python + sagecell'),
+        }
+    except Exception:
+        pass
+
+    with _telemetry_lock:
+        active = list(_active_jobs.values())
+        history = list(_operation_history)
+        logs = list(_recent_logs)
+
+    completed_count = sum(1 for h in history if h.get('status', '').startswith('completed'))
+    failed_count = sum(1 for h in history if h.get('status') == 'failed')
+
+    return jsonify({
+        'active_jobs': active,
+        'running_count': len(active),
+        'completed_count': completed_count,
+        'failed_count': failed_count,
+        'operations': history[:50],
+        'logs': logs[-120:],
+        'resources': _get_system_resources(),
+        'sandbox': sandbox_info,
+        'server_time': time.strftime('%H:%M:%S'),
+    })
 
 
 if __name__ == '__main__':
