@@ -698,24 +698,35 @@
     if (!out) return;
     out.classList.remove('hidden');
     out.textContent = 'Running analysis...';
+    const rawInput = (bodyObj.text || bodyObj.challenge || bodyObj.hash || ta.value || '').trim();
+    const enrichedPayload = Object.assign({
+      category: selectedCategory(),
+      attack: selectedAttack(),
+      nc_target: document.getElementById('nc-target')?.value?.trim() || '',
+    }, bodyObj);
+    appendLog(`[payload_built] ${url} (len=${rawInput.length}, category=${enrichedPayload.category}, attack=${enrichedPayload.attack})`, 'step');
     const t0 = performance.now();
     try {
-      const data = await apiJson(url, { method: 'POST', body: bodyObj });
+      const data = await apiJson(url, { method: 'POST', body: enrichedPayload });
       const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
       out.textContent = JSON.stringify(data, null, 2);
       document.getElementById('exec-meta-algo').textContent = algoLabel;
-      document.getElementById('exec-meta-attack').textContent = data.attack || data.method || data.cipher || algoLabel;
+      document.getElementById('exec-meta-attack').textContent = data.attack || data.method || data.cipher || data.top_match?.cipher || algoLabel;
       document.getElementById('exec-meta-status').textContent = data.status || 'Completed';
       document.getElementById('exec-meta-time').textContent = `${elapsed} seconds`;
       document.getElementById('kpi-elapsed').textContent = `${elapsed}s`;
 
-      const recovered = data.flag || data.decrypted || data.plaintext || data.decoded_result;
+      let recovered = data.flag || data.decrypted || data.plaintext || data.decoded_result || '';
+      if (recovered && String(recovered).trim() === rawInput) {
+        recovered = '';
+      }
       if (recovered) {
         document.getElementById('flag-text').textContent = String(recovered);
+        document.getElementById('flag-verify-status').textContent = `Verification status: Recovered via ${algoLabel}`;
         document.getElementById('copy-btn')?.classList.remove('hidden');
         pushFinding({
           severity: 'INFO',
-          title: `${algoLabel}: ${data.attack || 'Recovered Output'}`,
+          title: `${algoLabel}: ${data.attack || data.top_match?.cipher || 'Recovered Output'}`,
           category: 'Cryptanalysis',
           cwe: data.cwe || algoLabel,
           evidence: String(recovered),
@@ -723,9 +734,13 @@
           executionDetails: `Endpoint: ${url} | Time: ${elapsed}s`,
           graphParent: 'stage_crypto',
         });
+      } else {
+        document.getElementById('flag-text').textContent = 'No decoded plaintext or flag recovered.';
+        document.getElementById('flag-verify-status').textContent = 'No cipher transformation matched (raw input rejected from output)';
+        document.getElementById('copy-btn')?.classList.add('hidden');
       }
-      pushHistory({ timestamp: nowTime(), type: algoLabel, target: url, outcome: recovered ? 'Solved' : (data.status || 'Analyzed'), duration: `${elapsed}s`, ok: true, details: JSON.stringify(data).slice(0, 400) });
-      appendLog(`${algoLabel} finished in ${elapsed}s.`, 'ok');
+      pushHistory({ timestamp: nowTime(), type: algoLabel, target: url, outcome: recovered ? 'Solved' : (data.status || 'No Match'), duration: `${elapsed}s`, ok: true, details: JSON.stringify(data).slice(0, 400) });
+      appendLog(`[response_sent] ${algoLabel} finished in ${elapsed}s (decoded=${Boolean(recovered)}).`, 'ok');
     } catch (err) {
       out.textContent = `Error: ${err.message}`;
       appendLog(`${algoLabel} failed: ${err.message}`, 'err');
@@ -894,7 +909,10 @@
         state.lastCode = msg.code || '';
         state.lastReport = msg.solution_report || '';
 
-        const decoded = msg.decoded_result || msg.flag || (msg.stdout && msg.stdout.trim()) || '';
+        let decoded = msg.decoded_result || msg.flag || '';
+        if (decoded && String(decoded).trim() === text) {
+          decoded = '';
+        }
         const algoName = (msg.rsa_info?.attack && 'RSA') || (msg.ecc_info?.attack && 'ECC') || (msg.symmetric_info?.cipher) || (msg.prng_info?.generator) || (msg.lattice_info?.cipher) || selectedCategory();
         const atkName = msg.rsa_info?.attack || msg.ecc_info?.attack || msg.symmetric_info?.attack || msg.prng_info?.attack || msg.classical_info?.top_match?.cipher || selectedAttack();
 

@@ -35,6 +35,9 @@ SAGE_AVAILABLE = bool(sandbox.has_docker or shutil.which("sage") or sandbox.chec
 # --- State Definition ---
 class CryptoAgentState(TypedDict):
     challenge: str
+    raw_challenge: Optional[str]
+    nc_target: Optional[str]
+    bounty_url: Optional[str]
     category: Optional[str]
     attack_hypothesis: Optional[str]
     is_sage: bool
@@ -61,6 +64,20 @@ class CryptoAgentState(TypedDict):
     ranked_hypotheses: Optional[list]    # prioritized attack vectors
     solution_report: Optional[str]       # 10-point CTF solution report
     job_id: Optional[str]              # Isolated job ID for sandboxed challenge files
+
+
+def _is_echo_candidate(candidate: Optional[str], state: dict) -> bool:
+    """Return True if candidate merely echoes the full or raw user input."""
+    if not candidate:
+        return True
+    cand_s = str(candidate).strip()
+    if not cand_s:
+        return True
+    for ref_key in ("challenge", "raw_challenge", "nc_target", "bounty_url"):
+        ref_val = (state.get(ref_key) or "").strip()
+        if ref_val and cand_s == ref_val:
+            return True
+    return False
 
 
 # ── Hash, Encoding, Classical, RSA, ECC & Symmetric Detection Node ──────────
@@ -210,11 +227,12 @@ def detect_hash_or_encoding(state: CryptoAgentState) -> dict:
         def _exec_classical():
             try:
                 from classical_crypto import analyze_and_solve_classical
-                cand = hash_analysis.get("full", {}).get("final_decoded") or challenge
+                raw_input = (state.get("raw_challenge") or challenge).strip()
+                cand = hash_analysis.get("full", {}).get("final_decoded") or raw_input
                 c_res = analyze_and_solve_classical(cand)
                 fp = c_res.get("flag_pattern")
                 top = c_res.get("top_match") or {}
-                if fp and fp.lower() not in challenge.lower():
+                if fp and not _is_echo_candidate(fp, state) and fp.lower() not in raw_input.lower():
                     cipher_name = top.get('cipher', 'Classical')
                     return ("classical", fp, "Classical Cryptography", cipher_name, f"# Solved directly via classical_crypto ({cipher_name})\nprint('{fp}')\n", c_res)
                 return ("classical", None, None, None, None, c_res)
@@ -1068,14 +1086,14 @@ def execute_in_docker(state: CryptoAgentState) -> dict:
 
     # Decoded result: extract flag{} format if present, or clean stdout text if successful
     decoded_res = None
-    if flag:
+    if flag and not _is_echo_candidate(flag, state):
         decoded_res = flag
     elif res["exit_code"] == 0 and stdout.strip():
         lines = [line.strip() for line in stdout.strip().splitlines() if line.strip()]
         if lines:
             candidate = lines[-1] if len(lines) > 1 and ("error" not in lines[-1].lower()) else "\n".join(lines)
-            # Ensure the output is NOT simply echoing the input challenge text
-            if candidate != state["challenge"].strip():
+            # Ensure the output is NOT simply echoing raw or hint-wrapped challenge input
+            if not _is_echo_candidate(candidate, state):
                 try:
                     from verification_engine import validate_plaintext
                     val_res = validate_plaintext(candidate)
@@ -1169,6 +1187,9 @@ else:
         def invoke(self, initial_state: dict) -> dict:
             state: dict = {
                 "challenge": initial_state.get("challenge", ""),
+                "raw_challenge": initial_state.get("raw_challenge"),
+                "nc_target": initial_state.get("nc_target"),
+                "bounty_url": initial_state.get("bounty_url"),
                 "category": initial_state.get("category"),
                 "attack_hypothesis": initial_state.get("attack_hypothesis"),
                 "is_sage": False,

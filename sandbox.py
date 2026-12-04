@@ -134,6 +134,9 @@ class DockerCryptoSandbox:
 
                 env = os.environ.copy()
                 env["PYTHONIOENCODING"] = "utf-8"
+                repo_root = os.path.dirname(os.path.abspath(__file__))
+                existing_pp = env.get("PYTHONPATH", "")
+                env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
                 res = subprocess.run(
                     [runner, temp_path],
                     stdout=subprocess.PIPE,

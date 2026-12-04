@@ -7,6 +7,7 @@ import re
 import secrets
 from pathlib import Path
 from flask import Flask, render_template, request, jsonify, Response, stream_with_context, make_response, g
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 from upload_security import (
     UploadSecurityManager,
@@ -19,6 +20,8 @@ from upload_security import (
 )
 
 app = Flask(__name__)
+# Trust X-Forwarded-* headers from reverse proxies / Cloudflare Tunnel
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 app.secret_key = os.getenv('SECRET_KEY', secrets.token_hex(32))
 app.config['UPLOAD_FOLDER'] = Path(__file__).parent / 'inputs'
 app.config['OUTPUTS_FOLDER'] = Path(__file__).parent / 'outputs'
@@ -116,9 +119,31 @@ def _get_system_resources() -> dict:
     }
 
 
+def _log_stage(req_id: str, stage: str, detail: dict):
+    """Emit structured per-request stage telemetry for debugging and auditability."""
+    safe_detail = {}
+    for k, v in (detail or {}).items():
+        s = str(v)
+        safe_detail[k] = (s[:120] + '...') if len(s) > 120 else s
+    _record_log(f"[req:{req_id}] {stage} {json.dumps(safe_detail, ensure_ascii=False)}", 'step', 'pipeline')
+
+
+def _is_echo_text(candidate: str, *references: str) -> bool:
+    """Return True when candidate matches any original input text verbatim."""
+    cand_s = (candidate or '').strip()
+    if not cand_s:
+        return True
+    for ref in references:
+        ref_s = (ref or '').strip()
+        if ref_s and cand_s == ref_s:
+            return True
+    return False
+
+
 @app.before_request
 def _track_req_start():
     g._req_start = time.perf_counter()
+    g._req_id = secrets.token_hex(4)
 
 
 # ── 13. Security Headers Middleware (Stored XSS, Sniffing, Frame Injection) ───
@@ -134,6 +159,9 @@ def add_security_headers(response):
         "object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
     )
     path = request.path or ''
+    if path.startswith('/api/') or path == '/solve' or path.startswith('/stream/'):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
     if path.startswith('/api/') and path not in ('/api/telemetry', '/api/models'):
         elapsed = time.perf_counter() - getattr(g, '_req_start', time.perf_counter())
         status = 'completed' if response.status_code < 400 else 'failed'
@@ -152,6 +180,11 @@ def add_security_headers(response):
 
 # ─── Routes ───────────────────────────────────────────────────────────────────
 
+@app.route('/favicon.ico')
+def favicon():
+    return '', 204
+
+
 @app.route('/')
 def index():
     # 14. CSRF Protection: Generate/maintain session_id and cryptographic HMAC token
@@ -161,7 +194,7 @@ def index():
     csrf_token = upload_sec.generate_csrf_token(session_id)
 
     resp = make_response(render_template('index.html', csrf_token=csrf_token))
-    resp.set_cookie('session_id', session_id, httponly=True, samesite='Strict', secure=False)
+    resp.set_cookie('session_id', session_id, httponly=True, samesite='Lax', secure=bool(request.is_secure))
     return resp
 
 
@@ -186,11 +219,20 @@ def solve():
                 'vulnerability': 'CSRF'
             }), 403
 
-    challenge_text = request.form.get('challenge', '').strip()
+    raw_challenge_text = request.form.get('challenge', '').strip()
+    challenge_text = raw_challenge_text
     category       = request.form.get('category', 'auto').strip()
     attack         = request.form.get('attack', 'auto').strip()
     nc_target      = request.form.get('nc_target', '').strip()
     bounty_url     = request.form.get('bounty_url', '').strip()
+    req_id = getattr(g, '_req_id', secrets.token_hex(4))
+    _log_stage(req_id, 'input_received', {
+        'challenge_len': len(raw_challenge_text),
+        'category': category,
+        'attack': attack,
+        'nc_target': nc_target,
+        'bounty_url': bounty_url,
+    })
     if nc_target:
         challenge_text = (challenge_text + f"\n[Remote Netcat Target: {nc_target}]").strip()
     if bounty_url:
@@ -328,6 +370,14 @@ def solve():
         }
     _record_log(f"Started investigation job {job_id} (category={category}, attack={attack})", 'step', 'agent')
 
+    _log_stage(job_id, 'payload_built', {
+        'raw_len': len(raw_challenge_text),
+        'full_len': len(full_challenge),
+        'category': category,
+        'attack': attack,
+        'files': len(uploaded_metas),
+    })
+
     def run_agent():
         import sys
 
@@ -347,7 +397,17 @@ def solve():
         sys.stdout = _QWriter()
         try:
             from agent import crypto_solver_agent
-            result = crypto_solver_agent.invoke({'challenge': full_challenge, 'job_id': job_id})
+            _log_stage(job_id, 'processing_started', {'category': category, 'attack': attack})
+            agent_input = {
+                'challenge': full_challenge,
+                'raw_challenge': raw_challenge_text,
+                'nc_target': nc_target or None,
+                'bounty_url': bounty_url or None,
+                'category': None if category.lower() in ('auto', '') else category,
+                'attack_hypothesis': None if attack.lower() in ('auto', '') else attack,
+                'job_id': job_id,
+            }
+            result = crypto_solver_agent.invoke(agent_input)
             elapsed_s = round(time.perf_counter() - job_started_perf, 2)
             flag = result.get('captured_flag')
             code = result.get('generated_code', '')
@@ -398,17 +458,27 @@ def solve():
 
             # Genuine decoded result from agent execution
             decoded_result = result.get('decoded_result') or result.get('captured_flag')
+            _log_stage(job_id, 'raw_result', {
+                'decoded_result': decoded_result,
+                'stdout_len': len(stdout_out or ''),
+            })
 
-            # Fallback to script stdout if not already set
+            # Fallback to script stdout ONLY if it is non-empty and not echoing input
             if not decoded_result and stdout_out.strip():
                 lines = [line.strip() for line in stdout_out.strip().splitlines() if line.strip()]
                 if lines:
                     cand = lines[-1] if len(lines) > 1 and ("error" not in lines[-1].lower()) else "\n".join(lines)
-                    decoded_result = cand
+                    if not _is_echo_text(cand, raw_challenge_text, challenge_text, full_challenge):
+                        decoded_result = cand
 
-            # STRICT CHECK: Never treat the raw challenge input as the decoded result!
-            if decoded_result and decoded_result.strip() == full_challenge.strip():
+            # STRICT CHECK: Never treat raw or wrapped challenge input as the decoded result
+            if decoded_result and _is_echo_text(decoded_result, raw_challenge_text, challenge_text, full_challenge):
                 decoded_result = None
+
+            _log_stage(job_id, 'response_sent', {
+                'has_decoded': bool(decoded_result),
+                'elapsed_s': elapsed_s,
+            })
 
             # ── RSA Analysis ─────────────────────────────────────────────────
             ra = result.get('rsa_analysis') or {}
@@ -594,11 +664,22 @@ def api_classical():
     """Direct instant Classical Cryptanalysis API endpoint."""
     data = request.get_json(silent=True) or {}
     text = data.get('text', '') or request.form.get('text', '')
+    category = data.get('category', 'Classical')
+    attack = data.get('attack', 'auto')
+    req_id = getattr(g, '_req_id', secrets.token_hex(4))
+    _log_stage(req_id, 'input_received', {'endpoint': '/api/classical', 'len': len(text), 'category': category, 'attack': attack})
     if not text.strip():
         return jsonify({'error': 'Please provide text or ciphertext to analyze.'}), 400
     try:
         from classical_crypto import analyze_and_solve_classical
         res = analyze_and_solve_classical(text)
+        res['request_id'] = req_id
+        res['requested_category'] = category
+        res['requested_attack'] = attack
+        if _is_echo_text(res.get('decoded_result') or '', text):
+            res['decoded_result'] = None
+            res['flag'] = None
+        _log_stage(req_id, 'response_sent', {'endpoint': '/api/classical', 'has_decoded': bool(res.get('decoded_result'))})
         return jsonify(res)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -1141,4 +1222,5 @@ def api_telemetry():
 if __name__ == '__main__':
     host = os.environ.get('FLASK_HOST', '0.0.0.0')
     port = int(os.environ.get('FLASK_PORT', 5000))
-    app.run(host=host, port=port, debug=True, threaded=True)
+    debug_mode = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
+    app.run(host=host, port=port, debug=debug_mode, threaded=True)

@@ -989,7 +989,7 @@ def xor_single_byte_bruteforce(ciphertext: Union[bytes, str]) -> List[Dict[str, 
         data = ciphertext
 
     candidates = []
-    for k in range(256):
+    for k in range(1, 256):
         dec = xor_single_byte(data, k)
         score = score_bytes_english(dec)
         try:
@@ -1286,13 +1286,17 @@ def analyze_and_solve_classical(ciphertext: str) -> Dict[str, Any]:
     except Exception:
         pass
 
-    # Rank all by score
-    results.sort(key=lambda x: x["score"], reverse=True)
-    best = results[0] if results else None
+    # Exclude identity transforms (e.g. null XOR / zero shift / unchanged digits)
+    orig_stripped = ciphertext.strip()
+    non_identity = [c for c in results if (c.get("decrypted") or "").strip() != orig_stripped]
 
-    # Check for flag match in top candidate or any candidate (optional, but keep best)
+    # Rank non-identity candidates by score
+    non_identity.sort(key=lambda x: x["score"], reverse=True)
+    best = non_identity[0] if non_identity else None
+
+    # Check for flag match in top candidate or any non-identity candidate
     flag_match = None
-    for cand in results:
+    for cand in non_identity:
         m = re.search(r'(flag\{.*?\}|ctf\{.*?\})', cand.get("decrypted", ""), re.IGNORECASE)
         if m:
             flag_match = m.group(1)
@@ -1300,6 +1304,8 @@ def analyze_and_solve_classical(ciphertext: str) -> Dict[str, Any]:
             break
 
     decoded_res = best.get("decrypted") if best else None
+    if decoded_res and decoded_res.strip() == orig_stripped:
+        decoded_res = None
 
     return {
         "index_of_coincidence": round(ioc, 4),
@@ -1308,10 +1314,10 @@ def analyze_and_solve_classical(ciphertext: str) -> Dict[str, Any]:
         "most_common_letters": [c for c, _ in freq["most_common"]],
         "top_match": best,
         "decoded_result": decoded_res,
-        "flag": decoded_res,  # return full decoded text regardless of flag{} format
+        "flag": decoded_res,
         "flag_pattern": flag_match,
-        "all_decoded_results": results,
-        "ranked_candidates": results[:10]
+        "all_decoded_results": non_identity,
+        "ranked_candidates": non_identity[:10]
     }
 
 
